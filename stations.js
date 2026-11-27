@@ -13,6 +13,7 @@ const FIONA_ZONE = { x: 200, y: 200, w: 860, h: 580 };
 //        overbutton = above the source button on the left (button width 110)
 // big: true = large system, drawn as a big "main station" with the name inside
 // log: text shown on the log board when a vehicle passes (EXAMPLE texts, not real Fiona logs yet)
+// redcap: message to/from REDCap when a vehicle passes; shown on the board as a REDCap entry (EXAMPLE texts)
 const STATIONS = [
   // outside, top
   { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 380, y: 60,
@@ -29,12 +30,15 @@ const STATIONS = [
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 420,  y: 340, label: "aboveright",
     log: "received, stored in quarantine" },
   { id: "assign",     name: "Assign",            type: "module",   x: 560,  y: 340, label: "above",
-    log: "assigned to project, participant and event" },
+    log: "assigned to project, participant and event",
+    redcap: "Assign -> REDCap: project, participant and event saved" },
   { id: "anonym",     name: "Anonymization",     type: "step",     x: 680,  y: 340, label: "above",
     log: "anonymized: tags removed, UIDs replaced" },
-  { id: "duplicate",  name: "Duplicate",         type: "module",   x: 820,  y: 250, label: "overbutton" },
+  { id: "duplicate",  name: "Duplicate",         type: "module",   x: 820,  y: 250, label: "overbutton",
+    redcap: "Duplicate <-> REDCap: target project participant read" },
   { id: "attach",     name: "Attach",            type: "module",   x: 300,  y: 660, label: "below" },
-  { id: "exports",    name: "Exports",           type: "module",   x: 1000, y: 520, label: "aboveleft" },
+  { id: "exports",    name: "Exports",           type: "module",   x: 1000, y: 520, label: "aboveleft",
+    redcap: "Exports <-> REDCap: project and participant IDs read" },
   // bottom edge of Fiona
   { id: "redcap",     name: "REDCap",            type: "module",   big: true, x: 630, y: 780 },
   // outside, right (targets)

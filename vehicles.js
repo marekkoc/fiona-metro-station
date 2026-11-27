@@ -10,6 +10,7 @@
 // Updated: 2026-11-27 - NoAssign: quarantine -> Clinical PACS
 // Updated: 2026-11-27 - Duplicate: rPACS -> Duplicate -> rPACS
 // Updated: 2026-11-27 - Exports: rPACS -> Exports -> TSD / CD Robot / Download / cPACS
+// Updated: 2026-11-27 - REDCap messages on the log board
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -183,6 +184,9 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car") {
       while (logList.length && driven >= logList[0].at) {
         const entry = logList.shift();
         logEntry(entry.station, entry.text, number, color);
+        // module talks to REDCap: second entry at REDCap, a moment later
+        const msg = byId[entry.station].redcap;
+        if (msg) setTimeout(() => { if (!veh.removed) logEntry("redcap", msg, number, color); }, 500);
       }
 
       if (driven >= total) { v.remove(); path.remove(); allVehicles.delete(veh); return; }
