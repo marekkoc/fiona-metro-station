@@ -1,0 +1,336 @@
+// Fiona Metro-Style Simulation - vehicles (animation)
+// Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
+// Updated: 2026-11-27 - stop at a station and wait for the user (e.g. Assign)
+// Updated: 2026-11-27 - queue at stops, first come first served
+// Updated: 2026-11-27 - log board
+// Updated: 2026-11-27 - Reset button
+// Updated: 2026-11-27 - Migrate as a second source
+// Updated: 2026-11-27 - Your files (DICOM, WSI, PDF/JPG via Attach)
+// Updated: 2026-11-27 - vehicle shapes: car, truck (WSI), small (PDF/JPG)
+// Updated: 2026-11-27 - NoAssign: quarantine -> Clinical PACS
+// Updated: 2026-11-27 - Duplicate: rPACS -> Duplicate -> rPACS
+// Updated: 2026-11-27 - Exports: rPACS -> Exports -> TSD / CD Robot / Download / cPACS
+// Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
+
+const SPEED = 120;                                   // pixels per second
+const STOP_GAP = 22;                                 // vehicle stops this many px before the station
+const vehiclesLayer = el("g", { class: "vehicles" }, svg);
+svg.insertBefore(vehiclesLayer, stationsLayer);              // vehicles drive "into" stations (under them)
+const actionsLayer  = el("g", { class: "actions" }, svg);    // buttons on top of everything
+
+// Invisible SVG path along the route; the browser measures it for us
+function routePath(points) {
+  return el("path", { d: pathD(points), fill: "none", stroke: "none" }, vehiclesLayer);   // same rounded corners as the map
+}
+
+// Distance along the path where it is closest to the station
+// from = start searching here (a route can pass the same station twice, e.g. rPACS -> Duplicate -> rPACS)
+function lengthAt(path, total, stationId, from = 0) {
+  const [sx, sy] = point(stationId);
+  let best = from, bestDist = Infinity;
+  for (let len = from; len <= total; len += 2) {
+    const p = path.getPointAtLength(len);
+    const d = Math.hypot(p.x - sx, p.y - sy);
+    if (d < bestDist) { bestDist = d; best = len; }
+  }
+  return best;
+}
+
+// Clickable button drawn in SVG.
+// once = true: the button disappears after the click (e.g. Assign); false: it stays (e.g. Send)
+function actionButton(x, y, label, onClick, once = true, width = 90) {
+  const g = el("g", { class: "action", transform: `translate(${x} ${y})` }, actionsLayer);
+  el("rect", { x: -width / 2, y: -16, width: width, height: 32, rx: 6 }, g);
+  el("text", { x: 0, y: 5, "text-anchor": "middle" }, g).textContent = label;
+  g.addEventListener("click", () => { if (once) g.remove(); onClick(); });
+  return g;
+}
+
+// Vehicle shapes (front = right side, +x). half = half of the length, used for the rays
+const OUTLINE = { stroke: "#212529", "stroke-width": 2 };
+const SHAPES = {
+  car: { half: 14, draw(g, color) {
+    el("rect", { x: -14, y: -7, width: 28, height: 14, rx: 4, fill: color, ...OUTLINE }, g);
+    el("rect", { x: 6, y: -5, width: 5, height: 10, rx: 1, fill: "#fff" }, g);     // windscreen = front
+  }},
+  truck: { half: 29, draw(g, color) {
+    el("rect", { x: -29, y: -10, width: 40, height: 20, rx: 2, fill: color, ...OUTLINE }, g); // trailer
+    el("rect", { x: 13, y: -9, width: 16, height: 18, rx: 3, fill: color, ...OUTLINE }, g);   // cab
+    el("rect", { x: 21, y: -6, width: 5, height: 12, rx: 1, fill: "#fff" }, g);              // windscreen
+  }},
+  small: { half: 9, draw(g, color) {
+    el("rect", { x: -9, y: -6, width: 18, height: 12, rx: 4, fill: color, ...OUTLINE }, g);
+    el("rect", { x: 3, y: -4, width: 4, height: 8, rx: 1, fill: "#fff" }, g);       // windscreen
+  }},
+};
+
+// Vehicle colours: each source has its own colour in 6 shades (light -> dark), used in turn
+const SOURCE_COLORS = {
+  scanners:  ["#fff3bf", "#ffe066", "#ffd43b", "#fcc419", "#f59f00", "#e67700"],   // yellow
+  yourfiles: ["#ffdeeb", "#faa2c1", "#f783ac", "#f06595", "#d6336c", "#a61e4d"],   // pink
+  migrate:   ["#d0ebff", "#a5d8ff", "#74c0fc", "#4dabf7", "#339af0", "#1c7ed6"],   // blue
+  noassign:  ["#c3fae8", "#96f2d7", "#63e6be", "#38d9a9", "#20c997", "#12b886"],   // teal
+  duplicate: ["#ffe3e3", "#ffc9c9", "#ffa8a8", "#ff8787", "#fa5252", "#e03131"],   // red
+  exports:   ["#fff4e6", "#ffe8cc", "#ffc078", "#ffa94d", "#fd7e14", "#e8590c"],   // orange
+};
+// Source stations get the middle shade of their vehicles' colour (inline style beats the CSS rule)
+for (const id in SOURCE_COLORS) {
+  const shape = svg.querySelector(`.station[data-id="${id}"] rect, .station[data-id="${id}"] circle`);
+  if (shape) shape.style.fill = SOURCE_COLORS[id][2];
+}
+
+const sentFrom = {};              // how many examinations each source has sent
+let examNumber = 0;               // number shown on the vehicle (1, 2, 3, ...)
+const allVehicles = new Set();    // vehicles currently on the map (for Reset)
+
+// Dark text on light colours, white text on dark colours
+function textColor(hex) {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return 0.299 * r + 0.587 * g + 0.114 * b > 0.55 ? "#212529" : "#fff";
+}
+
+// One vehicle (examination) drives along the route and disappears at the end.
+// source: station id of the source (colour), stops: [{ station: "assign", label: "Assign" }]
+// logs: { station: "text" } - log texts for this route only (instead of the station's default log)
+// shape: "car" (default), "truck" (long, e.g. WSI), "small" (e.g. PDF/JPG)
+function sendVehicle(points, source, stops = [], logs = {}, shape = "car") {
+  const path = routePath(points);
+  const total = path.getTotalLength();
+  const stopList = stops
+    .map(s => ({ ...s, at: Math.max(lengthAt(path, total, s.station) - STOP_GAP, 0) }))
+    .sort((a, b) => a.at - b.at);
+
+  const shades = SOURCE_COLORS[source];
+  sentFrom[source] = (sentFrom[source] || 0) + 1;
+  const color = shades[(sentFrom[source] - 1) % shades.length];
+  examNumber++;
+
+  const v = el("g", { class: "vehicle" }, vehiclesLayer);   // moves (translate)
+  const rot = el("g", {}, v);                                 // turns with the road (rotate)
+
+  // glowing rays around the vehicle, visible only while waiting (see .rays in index.html)
+  const rays = el("g", { class: "rays" }, rot);
+  const half = SHAPES[shape].half;                               // half of the vehicle length
+  el("circle", { r: half + 12, fill: color, opacity: 0.3 }, rays);
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;                                    // every 30 degrees
+    el("line", {
+      x1: Math.cos(a) * (half + 5), y1: Math.sin(a) * (half + 5), x2: Math.cos(a) * (half + 18), y2: Math.sin(a) * (half + 18),
+      stroke: color, "stroke-width": 3, "stroke-linecap": "round",
+    }, rays);
+  }
+
+  // the vehicle itself
+  const body = el("g", { class: "body" }, rot);
+  SHAPES[shape].draw(body, color);
+
+  // number: outside "rot", so it is always upright and readable
+  el("text", { class: "number", x: -2, y: 4, "text-anchor": "middle", fill: textColor(color) }, v).textContent = examNumber;
+
+  // position + direction: two points just behind and just ahead of the vehicle
+  function place(dist) {
+    const a = path.getPointAtLength(Math.max(dist - 0.5, 0));
+    const b = path.getPointAtLength(Math.min(dist + 0.5, total));
+    const angle = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    v.setAttribute("transform", `translate(${(a.x + b.x) / 2} ${(a.y + b.y) / 2})`);
+    rot.setAttribute("transform", `rotate(${angle})`);
+  }
+
+  // stations on this route that write a log entry when the vehicle passes
+  // logs[station] can be a list: one text for each pass (1st, 2nd, ...)
+  const logList = [];
+  const passes = {};
+  let from = 0;
+  for (const p of points) {
+    if (typeof p !== "string") continue;
+    passes[p] = (passes[p] || 0) + 1;
+    const custom = Array.isArray(logs[p]) ? logs[p][passes[p] - 1] : logs[p];
+    const text = custom || byId[p].log;
+    from = lengthAt(path, total, p, from);
+    if (text) logList.push({ station: p, text: text, at: from });
+  }
+  const number = examNumber;
+
+  // veh.mode: "drive" = on the road, "queue" = waiting in the queue at a stop
+  const veh = { g: v, path: path, color: color, mode: "drive", stop: null, removed: false };
+  allVehicles.add(veh);
+  let driven = 0, last = null;
+
+  function step(time) {
+    const dt = last === null ? 0 : (time - last) / 1000;   // seconds since the previous frame
+    last = time;
+    if (veh.removed) return;                                // deleted by Reset
+
+    if (veh.mode === "drive") {
+      driven += dt * SPEED;
+
+      // reached the end of the queue at the next stop: join the queue
+      const next = stopList[0];
+      if (next) {
+        const q = getQueue(next.station, next.label);
+        const back = next.at - QUEUE_SPACING * q.list.length;   // place behind the last waiting vehicle
+        if (driven >= back) {
+          driven = back;
+          stopList.shift();
+          veh.mode = "queue";
+          veh.stop = next;
+          q.list.push(veh);
+          updateQueue(next.station);
+        }
+      }
+
+      // passed a station: log entry (the vehicle does not stop)
+      while (logList.length && driven >= logList[0].at) {
+        const entry = logList.shift();
+        logEntry(entry.station, entry.text, number, color);
+      }
+
+      if (driven >= total) { v.remove(); path.remove(); allVehicles.delete(veh); return; }
+    } else {
+      // in the queue: move up when the vehicles in front have left
+      const q = queues[veh.stop.station];
+      const target = veh.stop.at - QUEUE_SPACING * q.list.indexOf(veh);
+      if (driven < target) driven = Math.min(target, driven + dt * SPEED);
+    }
+
+    place(driven);
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// Log board: newest entry on top, at most LOG_ROWS rows; small icon flashes at the station
+const LOG_ROWS = 200;                // older entries are removed (the board scrolls)
+const logBody = document.getElementById("log");
+const flashLayer = el("g", { class: "flashes" }, svg);
+
+function logEntry(station, text, number, color) {
+  const s = byId[station];
+
+  // icon at the station, disappears after the animation
+  const icon = el("text", { x: s.x + 16, y: s.y - 14, class: "flash" }, flashLayer);
+  icon.textContent = "📄";
+  setTimeout(() => icon.remove(), 3000);   // same time as the CSS animation
+
+  // row on the board
+  const time = new Date().toLocaleTimeString("en-GB");
+  const tr = document.createElement("tr");
+  tr.style.color = color;                                   // text in the vehicle's colour
+  tr.innerHTML = `<td>${time}</td>
+    <td><span class="exam" style="background:${color};color:${textColor(color)}">#${number}</span></td>
+    <td>${s.name}</td><td>Exam #${number} ${text}</td>`;
+  logBody.prepend(tr);
+  while (logBody.rows.length > LOG_ROWS) logBody.lastElementChild.remove();
+}
+
+// Queues at stops (e.g. Assign): first come, first served
+const QUEUE_SPACING = 36;         // distance between waiting vehicles (vehicle 28 px + gap)
+const queues = {};                // station id -> { label, list: [vehicles], button }
+
+function getQueue(station, label) {
+  if (!queues[station]) queues[station] = { label: label, list: [], button: null };
+  return queues[station];
+}
+
+// Only the first vehicle in the queue blinks; one button per station releases it
+function updateQueue(station) {
+  const q = queues[station];
+  q.list.forEach((veh, i) => veh.g.classList.toggle("waiting", i === 0));
+  if (q.list.length && !q.button) {
+    const [sx, sy] = point(station);
+    q.button = actionButton(sx, sy - 62, q.label, () => {
+      q.button = null;
+      const first = q.list.shift();       // the one that came first leaves first
+      first.g.classList.remove("waiting");
+      first.mode = "drive";
+      updateQueue(station);
+    });
+    q.button.querySelector("rect").style.stroke = q.list[0].color;   // border = colour of the vehicle it releases
+    q.button.classList.add("pulse", "needs-action");                  // thick, pulsing border: user action needed
+  }
+}
+
+// Routes built from the lines in stations.js
+const importLine  = LINES.find(l => l.id === "import");
+const migrateLine = LINES.find(l => l.id === "migrate");
+const attachLine  = LINES.find(l => l.id === "attach");
+const noassignLine = LINES.find(l => l.id === "noassign");
+const duplicateLine = LINES.find(l => l.id === "duplicate");
+const exportSegs = LINES.find(l => l.id === "export").segments;
+const toExports = exportSegs[0].slice(0, exportSegs[0].indexOf("exports") + 1);   // rPACS -> Exports
+const EXPORT_LOGS = { rpacs: "selected for export", exports: "pseudonymized and packaged" };
+const fromQuarantine = importLine.segments[0].slice(importLine.segments[0].indexOf("quarantine") + 1);
+const fromAssign     = importLine.segments[0].slice(importLine.segments[0].indexOf("assign") + 1);
+const ASSIGN = { station: "assign", label: "Assign" };
+
+// Sources: each has a button left of the station (dy = move it up/down). Buttons pulse until the first click.
+const SOURCES = [
+  // Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
+  { station: "scanners", label: "▶ Send", width: 90,
+    route: importLine.segments[0], stops: [ASSIGN] },
+  // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Import line
+  { station: "migrate", label: "▶ Request", width: 100,
+    route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN] },
+  // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
+  { station: "yourfiles", label: "▶ DICOM", width: 100, dy: -40,
+    route: [...attachLine.segments[0], ...fromAssign], stops: [ASSIGN],
+    logs: { attach: "DICOM zip uploaded, new study created" } },
+  { station: "yourfiles", label: "▶ WSI", width: 100, dy: 0,
+    route: ["yourfiles", ...attachLine.segments[1]], stops: [], shape: "truck",
+    logs: { attach: "WSI (pathology) imported, new study created" } },
+  { station: "yourfiles", label: "▶ PDF/JPG", width: 100, dy: 40,
+    route: ["yourfiles", ...attachLine.segments[1]], stops: [{ station: "attach", label: "Log in" }], shape: "small",
+    logs: { attach: "PDF/JPG converted to DICOM", rpacs: "added to existing study as new series" } },
+  // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project
+  { station: "noassign", label: "▶ NoAssign", width: 110,
+    route: noassignLine.segments[0], stops: [],
+    logs: { quarantine: "selected in NoAssign (no project)",
+            noassign: "pseudonymized, birth date set to 19000101",
+            cpacs: "received from Fiona (pseudonymized)" } },
+  // Duplicate (FionaDocs): copy a study from a source project to a target project, new PatientID
+  { station: "duplicate", label: "▶ Duplicate", width: 110,
+    route: [...duplicateLine.segments[0], ...duplicateLine.segments[0].slice(0, -1).reverse()], stops: [],
+    logs: { rpacs: ["selected in source project", "copy stored in target project"],
+            duplicate: "copied, PatientID replaced" } },
+  // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
+  // Four buttons under the Exports station (dx, dy = position of the button)
+  { station: "exports", label: "▶ TSD", width: 110, dx: -15, dy: 70,
+    route: [...toExports, ...exportSegs[1].slice(1)], stops: [],
+    logs: { ...EXPORT_LOGS, tsd: "uploaded to TSD (University of Oslo)" } },
+  { station: "exports", label: "▶ CD Robot", width: 110, dx: -15, dy: 110,
+    route: exportSegs[0], stops: [],
+    logs: { ...EXPORT_LOGS, cdrobot: "burned on CD" } },
+  { station: "exports", label: "▶ Download", width: 110, dx: -15, dy: 150,
+    route: [...toExports, ...exportSegs[2].slice(1)], stops: [],
+    logs: { ...EXPORT_LOGS, download: "ZIP ready to download / 7z link sent by email" } },
+  { station: "exports", label: "▶ cPACS", width: 110, dx: -15, dy: 190,
+    route: [...toExports, ...exportSegs[3].slice(1)], stops: [],
+    logs: { ...EXPORT_LOGS, cpacs: "received from Exports" } },
+];
+
+const sendButtons = SOURCES.map(src => {
+  const [x, y] = point(src.station);
+  const bx = src.dx !== undefined ? x + src.dx : x - 22 - src.width / 2;      // default: left of the station
+  const btn = actionButton(bx, y + (src.dy || 0), src.label, () => {
+    btn.classList.remove("pulse");
+    sendVehicle(src.route, src.station, src.stops, src.logs, src.shape);
+  }, false, src.width);
+  btn.querySelector("rect").style.stroke = SOURCE_COLORS[src.station][2];   // border in the station's colour
+  btn.classList.add("pulse");
+  return btn;
+});
+
+// Reset: remove all vehicles and queues, clear the log board, start numbering from 1
+document.getElementById("reset").addEventListener("click", () => {
+  for (const veh of allVehicles) { veh.removed = true; veh.g.remove(); veh.path.remove(); }
+  allVehicles.clear();
+  for (const station in queues) {
+    if (queues[station].button) queues[station].button.remove();
+    delete queues[station];
+  }
+  for (const source in sentFrom) delete sentFrom[source];
+  examNumber = 0;
+  logBody.replaceChildren();
+  flashLayer.replaceChildren();
+  sendButtons.forEach(btn => btn.classList.add("pulse"));
+});

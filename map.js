@@ -1,0 +1,131 @@
+// Fiona Metro-Style Simulation - draws the static map (SVG)
+// Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("map");
+
+// Small helper: create an SVG element with attributes
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+
+// Station id or [x, y] -> [x, y]
+const byId = Object.fromEntries(STATIONS.map(s => [s.id, s]));
+function point(p) {
+  return typeof p === "string" ? [byId[p].x, byId[p].y] : p;
+}
+
+// Points -> SVG path "d" with rounded corners (radius r).
+// At each bend: straight line up to r before the corner, then a curve (Q) to r after it.
+const CORNER_RADIUS = 30;
+function pathD(points, r = CORNER_RADIUS) {
+  const pts = points.map(point).filter((p, i, a) => i === 0 || p[0] !== a[i - 1][0] || p[1] !== a[i - 1][1]);
+  let d = "M" + pts[0].join(" ");
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [px, py] = pts[i - 1], [cx, cy] = pts[i], [nx, ny] = pts[i + 1];
+    const lin = Math.hypot(cx - px, cy - py), lout = Math.hypot(nx - cx, ny - cy);
+    const rr = Math.min(r, lin / 2, lout / 2);
+    const ax = cx - (cx - px) / lin * rr, ay = cy - (cy - py) / lin * rr;   // before the corner
+    const bx = cx + (nx - cx) / lout * rr, by = cy + (ny - cy) / lout * rr; // after the corner
+    d += ` L${ax} ${ay} Q${cx} ${cy} ${bx} ${by}`;
+  }
+  return d + " L" + pts[pts.length - 1].join(" ");
+}
+
+// 0. Fiona zone (background)
+const z = FIONA_ZONE;
+el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 24, class: "zone" }, svg);
+el("text", { x: z.x + z.w / 2, y: z.y + 30, "text-anchor": "middle", class: "zone-label" }, svg).textContent = "Fiona";
+
+// 1. Lines (drawn first, so stations are on top)
+const linesLayer = el("g", {}, svg);
+for (const line of LINES) {
+  for (const seg of line.segments) {
+    const d = pathD(seg);
+    el("path", {
+      d: d, fill: "none", stroke: line.color, "stroke-width": 8,
+      "stroke-linejoin": "round", "stroke-linecap": "round",
+      "stroke-dasharray": line.dashed ? "4 14" : "none",
+    }, linesLayer);
+  }
+}
+
+// 1b. Direction arrows on one-way roads
+// A "piece" is one straight part of a segment (between two points).
+const pieces = [];
+for (const line of LINES) {
+  if (line.twoWay) continue;
+  for (const seg of line.segments) {
+    for (let i = 1; i < seg.length; i++) {
+      const [x1, y1] = point(seg[i - 1]), [x2, y2] = point(seg[i]);
+      const len = Math.hypot(x2 - x1, y2 - y1);
+      if (len > 0) pieces.push({ x1, y1, x2, y2, len, dx: (x2 - x1) / len, dy: (y2 - y1) / len });
+    }
+  }
+}
+
+// Two pieces on the same road going in opposite directions = two-way road there, no arrows
+function opposite(a, b) {
+  if (Math.abs(a.dx + b.dx) > 0.01 || Math.abs(a.dy + b.dy) > 0.01) return false;   // not opposite
+  if (Math.abs((b.x1 - a.x1) * a.dy - (b.y1 - a.y1) * a.dx) > 1) return false;       // not on the same road
+  const t1 = (b.x1 - a.x1) * a.dx + (b.y1 - a.y1) * a.dy;                             // overlap along a
+  const t2 = (b.x2 - a.x1) * a.dx + (b.y2 - a.y1) * a.dy;
+  return Math.max(t1, t2) > 1 && Math.min(t1, t2) < a.len - 1;
+}
+
+const arrowsLayer = el("g", { class: "arrows" }, svg);
+for (const p of pieces) {
+  if (p.len < 60 || pieces.some(q => q !== p && opposite(p, q))) continue;
+  const n = Math.max(1, Math.floor(p.len / 220));          // about one arrow per 220 px
+  const angle = Math.atan2(p.dy, p.dx) * 180 / Math.PI;
+  for (let k = 0; k < n; k++) {
+    const t = (k + 0.5) / n;
+    const x = p.x1 + (p.x2 - p.x1) * t, y = p.y1 + (p.y2 - p.y1) * t;
+    el("path", { d: "M -4 -6 L 3 0 L -4 6", transform: `translate(${x} ${y}) rotate(${angle})` }, arrowsLayer);
+  }
+}
+
+// 2. Stations
+const LABEL_POS = {
+  above:      { dx: 0,   dy: -24, anchor: "middle" },
+  below:      { dx: 0,   dy: 34,  anchor: "middle" },
+  right:      { dx: 24,  dy: 5,   anchor: "start" },
+  left:       { dx: -20, dy: 5,   anchor: "end" },
+  aboveleft:  { dx: -12, dy: -22, anchor: "end" },
+  aboveright: { dx: 12,  dy: -22, anchor: "start" },
+  overbutton: { dx: -77, dy: -24, anchor: "middle" },   // over a 110 px button left of the station
+  belowleft:  { dx: -14, dy: 30,  anchor: "end" },
+  belowright: { dx: 10,  dy: 30,  anchor: "start" },
+};
+
+const stationsLayer = el("g", {}, svg);
+for (const s of STATIONS) {
+  const g = el("g", { class: "station " + s.type, "data-id": s.id }, stationsLayer);
+  if (s.big) {
+    // Big "main station": name inside the box
+    g.classList.add("big");
+    el("rect", { x: s.x - 62, y: s.y - 22, width: 124, height: 44, rx: 10 }, g);
+    const t = el("text", { x: s.x, y: s.y + 5, "text-anchor": "middle" }, g);
+    t.textContent = s.name;
+    continue;
+  }
+  if (s.type === "external" || s.type === "open") {
+    el("rect", { x: s.x - 14, y: s.y - 14, width: 28, height: 28, rx: 6 }, g);
+  } else {
+    el("circle", { cx: s.x, cy: s.y, r: s.type === "step" ? 8 : 12 }, g);
+  }
+  const lp = LABEL_POS[s.label];
+  const t = el("text", { x: s.x + lp.dx, y: s.y + lp.dy, "text-anchor": lp.anchor }, g);
+  t.textContent = s.name;
+}
+
+// 3. Legend (HTML, under the map)
+const legend = document.getElementById("legend");
+for (const line of LINES) {
+  const li = document.createElement("li");
+  li.innerHTML = `<span class="swatch${line.dashed ? " dashed" : ""}" style="--c:${line.color}"></span>${line.name}`;
+  legend.appendChild(li);
+}

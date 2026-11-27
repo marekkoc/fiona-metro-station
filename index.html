@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- Fiona Metro-Style Simulation - static map (step 1)
+     Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
+     Open directly in the browser (file://), no server needed. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fiona Metro Simulation</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 16px; background: #fff; color: #212529; }
+    h1 { font-size: 2.8rem; margin: 0 0 8px; }
+    #map { width: 100%; max-width: 1400px; height: auto; border: 1px solid #dee2e6; border-radius: 8px; }
+    .zone { fill: #fffbe6; stroke: #e0c35a; stroke-width: 3; }
+    .zone-label { font-size: 20px; font-weight: 700; fill: #b8962e; }
+    .arrows path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 1; }
+    .station text { font-size: 15px; font-weight: 600; fill: #212529; }
+    .station.module circle { fill: #fff; stroke: #212529; stroke-width: 4; }
+    .station.step circle   { fill: #fff; stroke: #212529; stroke-width: 3; }
+    .station.external rect { fill: #e9ecef; stroke: #212529; stroke-width: 3; }
+    .station.open rect     { fill: #fff; stroke: #adb5bd; stroke-width: 3; stroke-dasharray: 5 4; }
+    .station.open text     { fill: #868e96; font-style: italic; }
+    .station.big rect      { fill: #343a40; stroke: #212529; stroke-width: 3; }
+    .station.big text      { fill: #fff; font-size: 14px; }
+    #legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+    #legend li { display: flex; align-items: center; gap: 8px; }
+    .swatch { width: 32px; height: 8px; border-radius: 4px; background: var(--c); }
+    .swatch.dashed { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 12px); }
+    .action.pulse rect { animation: pulse 1.2s ease-in-out infinite; }
+    .action.needs-action rect { stroke-width: 5; }
+    @keyframes pulse { 50% { stroke-width: 7; } }
+    .vehicle .number { font-size: 11px; font-weight: 700; pointer-events: none; }
+    .vehicle .rays { display: none; }
+    .vehicle.waiting .rays { display: inline; animation: rays 0.8s ease-in-out infinite; }
+    .vehicle.waiting .body { animation: blink 0.8s step-end infinite; }
+    @keyframes blink { 50% { opacity: 0.15; } }
+    @keyframes rays { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.15); opacity: 1; } }
+    .action { cursor: pointer; }
+    .action rect { fill: #212529; stroke: #ffd43b; stroke-width: 3; }
+    .action text { fill: #fff; font-size: 15px; font-weight: 700; }
+    .action:hover rect { fill: #495057; }
+    /* log icon "ghost": flies down towards the log board, fades and shrinks */
+    .flash { font-size: 26px; animation: flash 3s linear forwards; pointer-events: none; transform-box: fill-box; transform-origin: center;
+             filter: drop-shadow(0 0 1px #212529) drop-shadow(0 1px 3px rgba(0,0,0,.5)); }
+    @keyframes flash {
+      0%   { opacity: 0; transform: translateY(0) scale(1); }
+      5%   { opacity: 1; transform: translateY(0) scale(1.1); }
+      45%  { opacity: 1; transform: translateY(35px) scale(1); }
+      100% { opacity: 0; transform: translateY(110px) scale(0.6); }
+    }
+    #board { max-width: 1400px; margin-top: 12px; background: #1b1f23; color: #ffd43b; border-radius: 8px; padding: 10px 14px; font-family: ui-monospace, monospace; }
+    #board h2 { font-size: 1rem; margin: 0 0 6px; color: #fff; display: flex; align-items: center; gap: 8px; }
+    #reset { margin-left: auto; font: inherit; font-weight: 700; padding: 3px 12px; border: 2px solid #ffd43b; border-radius: 6px; background: #212529; color: #fff; cursor: pointer; }
+    #reset:hover { background: #495057; }
+    #board h2 small { color: #adb5bd; font-weight: 400; }
+    #board table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    #board .board-scroll { max-height: 300px; overflow-y: auto; scrollbar-color: #495057 #1b1f23; }
+    #board th { text-align: left; color: #adb5bd; font-weight: 400; border-bottom: 1px solid #495057; padding: 2px 8px;
+                position: sticky; top: 0; background: #1b1f23; }
+    #board td { padding: 3px 8px; border-bottom: 1px solid #2b3035; }
+    #board tbody tr:first-child { animation: newrow 1s ease-out; }
+    @keyframes newrow { from { background: #495057; } to { background: transparent; } }
+    #board .exam { display: inline-block; min-width: 2.5em; text-align: center; border-radius: 4px; font-weight: 700; }
+    .shapes { color: #495057; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Fiona – metro-style simulation</h1>
+
+  <ul id="legend"></ul>
+  <p class="shapes">▬ large system (main station) &nbsp; ■ external system &nbsp; ● Fiona module &nbsp; • Fiona step &nbsp; ⬚ open question (not connected yet)</p>
+
+  <svg id="map" viewBox="-40 0 1400 830" role="img" aria-label="Fiona data flow map"></svg>
+
+  <section id="board">
+    <h2>Log board <small>(example messages)</small> <button id="reset" type="button">↺ Reset</button></h2>
+    <div class="board-scroll">
+      <table>
+        <thead><tr><th>Time</th><th>Exam</th><th>Module</th><th>Message</th></tr></thead>
+        <tbody id="log"></tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <script src="stations.js"></script>
+  <script src="map.js"></script>
+  <script src="vehicles.js"></script>
+</body>
+</html>
