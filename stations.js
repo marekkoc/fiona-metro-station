@@ -24,19 +24,22 @@ const STATIONS = [
   { id: "scanners",   name: "Scanners (MRI/CT)", type: "external", x: 100,  y: 480, label: "above" },
   { id: "yourfiles",  name: "Your files",        type: "external", x: 100,  y: 660, label: "belowright" },
   // inside Fiona
-  { id: "noassign",   name: "NoAssign",          type: "module",   x: 370,  y: 322, label: "overbutton" },
+  { id: "noassign",   name: "NoAssign",          type: "module",   x: 370,  y: 322, label: "overbutton",
+    redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
   { id: "migrate",    name: "Migrate",           type: "module",   x: 240,  y: 250, label: "right",
-    log: "requested from Clinical PACS (C-MOVE)" },
+    log: "requested from Clinical PACS (C-MOVE)",
+    redcap: "Migrate <-> REDCap: participant records read" },
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 420,  y: 340, label: "aboveright",
     log: "received, stored in quarantine" },
   { id: "assign",     name: "Assign",            type: "module",   x: 560,  y: 340, label: "above",
     log: "assigned to project, participant and event",
-    redcap: "Assign -> REDCap: project, participant and event saved" },
+    redcap: "Assign <-> REDCap: project, participant and event saved" },
   { id: "anonym",     name: "Anonymization",     type: "step",     x: 680,  y: 340, label: "above",
     log: "anonymized: tags removed, UIDs replaced" },
   { id: "duplicate",  name: "Duplicate",         type: "module",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
-  { id: "attach",     name: "Attach",            type: "module",   x: 300,  y: 660, label: "belowright" },
+  { id: "attach",     name: "Attach",            type: "module",   x: 300,  y: 660, label: "belowright",
+    redcap: "Attach <-> REDCap: project and study records read, saved" },
   { id: "exports",    name: "Exports",           type: "module",   x: 1000, y: 520, label: "aboveleft",
     redcap: "Exports <-> REDCap: project and participant IDs read" },
   // bottom edge of Fiona
@@ -84,3 +87,13 @@ const LINES = [
       ["duplicate", [820, 590]],                          // joins the Exports branch
   ]},
 ];
+
+// Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line
+const REDCAP_ROUTES = {
+  assign:    ["assign", [560, 710], "redcap"],
+  exports:   ["exports", [890, 520], "redcap"],
+  duplicate: ["duplicate", [820, 590], "redcap"],
+  migrate:   ["migrate", [240, 780], "redcap"],
+  attach:    ["attach", [300, 780], "redcap"],
+  noassign:  ["noassign", [370, 420], [240, 550], [240, 780], "redcap"],
+};

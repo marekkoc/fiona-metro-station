@@ -11,6 +11,7 @@
 // Updated: 2026-11-27 - Duplicate: rPACS -> Duplicate -> rPACS
 // Updated: 2026-11-27 - Exports: rPACS -> Exports -> TSD / CD Robot / Download / cPACS
 // Updated: 2026-11-27 - REDCap messages on the log board
+// Updated: 2026-11-27 - REDCap envelopes on the REDCap line
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -184,9 +185,9 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car") {
       while (logList.length && driven >= logList[0].at) {
         const entry = logList.shift();
         logEntry(entry.station, entry.text, number, color);
-        // module talks to REDCap: second entry at REDCap, a moment later
+        // module talks to REDCap: an envelope goes to REDCap and back
         const msg = byId[entry.station].redcap;
-        if (msg) setTimeout(() => { if (!veh.removed) logEntry("redcap", msg, number, color); }, 500);
+        if (msg) sendEnvelope(entry.station, msg, number, color);
       }
 
       if (driven >= total) { v.remove(); path.remove(); allVehicles.delete(veh); return; }
@@ -225,6 +226,37 @@ function logEntry(station, text, number, color) {
     <td>${s.name}</td><td>Exam #${number} ${text}</td>`;
   logBody.prepend(tr);
   while (logBody.rows.length > LOG_ROWS) logBody.lastElementChild.remove();
+}
+
+// REDCap messages: envelope from the module to REDCap (request) and back (answer).
+// The log entry appears when the envelope reaches REDCap.
+const ENVELOPE_SPEED = 360;                                  // pixels per second (vehicles: 120)
+const envelopesLayer = el("g", { class: "envelopes" }, svg);
+let generation = 0;                                          // changes on Reset: old envelopes stop
+
+function sendEnvelope(station, msg, number, color) {
+  const pts = REDCAP_ROUTES[station];
+  if (!pts) return;
+  const path = el("path", { d: pathD(pts), fill: "none", stroke: "none" }, envelopesLayer);
+  const total = path.getTotalLength();
+
+  const g = el("g", { class: "envelope" }, envelopesLayer);
+  el("rect", { x: -8, y: -6, width: 16, height: 12, rx: 2, fill: color, stroke: "#212529", "stroke-width": 1.5 }, g);
+  el("path", { d: "M -8 -6 L 0 1 L 8 -6", fill: "none", stroke: "#212529", "stroke-width": 1.5 }, g);   // flap
+
+  const gen = generation;
+  let start = null, arrived = false;
+  function step(time) {
+    if (gen !== generation) return;                         // Reset
+    if (start === null) start = time;
+    const d = (time - start) / 1000 * ENVELOPE_SPEED;       // 0..total: there, total..2*total: back
+    if (d >= 2 * total) { g.remove(); path.remove(); return; }
+    if (!arrived && d >= total) { arrived = true; logEntry("redcap", msg, number, color); }
+    const p = path.getPointAtLength(d < total ? d : 2 * total - d);
+    g.setAttribute("transform", `translate(${p.x} ${p.y})`);
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
 }
 
 // Queues at stops (e.g. Assign): first come, first served
@@ -336,5 +368,7 @@ document.getElementById("reset").addEventListener("click", () => {
   examNumber = 0;
   logBody.replaceChildren();
   flashLayer.replaceChildren();
+  generation++;
+  envelopesLayer.replaceChildren();
   sendButtons.forEach(btn => btn.classList.add("pulse"));
 });

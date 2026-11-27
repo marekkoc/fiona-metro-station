@@ -6,8 +6,8 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 ## To do
 
-- [ ] REDCap: check in module code which modules use it; fix map line and board messages
-- [ ] REDCap messages as fast envelopes ✉ on the REDCap line
+- [x] REDCap: checked in module code, line to all 6 modules
+- [x] REDCap envelopes ✉ on the REDCap line
 - [ ] Click on station -> description (VISION 7)
 - [ ] Real log texts instead of examples (stations.js: log, redcap)
 - [ ] Check how each block really works in the code
