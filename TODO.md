@@ -8,7 +8,7 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 - [x] REDCap: checked in module code, line to all 6 modules
 - [x] REDCap envelopes ✉ on the REDCap line
-- [ ] Click on station -> description (VISION 7)
+- [ ] Click on station -> description (VISION 7): panel between map and board; name, role, in -> out, user action, REDCap; `desc` in stations.js
 - [ ] Real log texts instead of examples (stations.js: log, redcap)
 - [ ] Check how each block really works in the code
 - [ ] Scanners: real MRI scanner names in Bergen as DICOM sources
