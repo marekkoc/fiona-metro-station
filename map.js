@@ -46,7 +46,7 @@ for (const line of LINES) {
   for (const seg of line.segments) {
     const d = pathD(seg);
     el("path", {
-      d: d, fill: "none", stroke: line.color, "stroke-width": 8,
+      d: d, class: "line-" + line.id, fill: "none", stroke: line.color, "stroke-width": 8,
       "stroke-linejoin": "round", "stroke-linecap": "round",
       "stroke-dasharray": line.dashed ? "4 14" : "none",
     }, linesLayer);
@@ -131,6 +131,13 @@ for (const s of STATIONS) {
 const legend = document.getElementById("legend");
 for (const line of LINES) {
   const li = document.createElement("li");
+  li.className = "legend-" + line.id;
   li.innerHTML = `<span class="swatch${line.dashed ? " dashed" : ""}" style="--c:${line.color}"></span>${line.name}`;
   legend.appendChild(li);
 }
+
+// 4. Show REDCap on/off: body class "hide-redcap" hides REDCap lines, envelopes and board entries (CSS)
+const showRedcap = document.getElementById("show-redcap");
+const applyRedcap = () => document.body.classList.toggle("hide-redcap", !showRedcap.checked);
+showRedcap.addEventListener("change", applyRedcap);
+applyRedcap();                     // the browser may remember the checkbox state after reload

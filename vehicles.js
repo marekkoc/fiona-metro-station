@@ -214,7 +214,7 @@ function logEntry(station, text, number, color) {
   const s = byId[station];
 
   // icon at the station, disappears after the animation
-  const icon = el("text", { x: s.x + 16, y: s.y - 14, class: "flash" }, flashLayer);
+  const icon = el("text", { x: s.x + 16, y: s.y - 14, class: "flash flash-" + station }, flashLayer);
   icon.textContent = "📄";
   setTimeout(() => icon.remove(), 3000);   // same time as the CSS animation
 
@@ -222,6 +222,7 @@ function logEntry(station, text, number, color) {
   const time = new Date().toLocaleTimeString("en-GB");
   const tr = document.createElement("tr");
   tr.style.color = color;                                   // text in the vehicle's colour
+  tr.className = "row-" + station;                          // e.g. row-redcap (can be hidden)
   tr.innerHTML = `<td>${time}</td>
     <td><span class="exam" style="background:${color};color:${textColor(color)}">#${number}</span></td>
     <td>${s.name}</td><td>Exam #${number} ${text}</td>`;

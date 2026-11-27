@@ -63,6 +63,12 @@
     #board tbody tr:first-child { animation: newrow 1s ease-out; }
     @keyframes newrow { from { background: #495057; } to { background: transparent; } }
     #board .exam { display: inline-block; min-width: 2.5em; text-align: center; border-radius: 4px; font-weight: 700; }
+    .toggles { margin: 0 0 6px; font-weight: 600; }
+    .toggles input { accent-color: #757575; }
+    /* Show REDCap off: REDCap stays on the map (dimmed), the rest is hidden but still recorded */
+    .hide-redcap .line-redcap, .hide-redcap .envelope, .hide-redcap .flash-redcap,
+    .hide-redcap #log tr.row-redcap { display: none; }
+    .hide-redcap .station[data-id="redcap"], .hide-redcap #legend .legend-redcap { opacity: 0.3; }
     .shapes { color: #495057; font-size: 0.9rem; }
   </style>
 </head>
@@ -70,6 +76,7 @@
   <h1>Fiona – metro-style simulation</h1>
 
   <ul id="legend"></ul>
+  <p class="toggles"><label><input type="checkbox" id="show-redcap" checked> Show REDCap</label></p>
   <p class="shapes">▬ large system (main station) &nbsp; ■ external system &nbsp; ● Fiona module &nbsp; • Fiona step &nbsp; ⬚ open question (not connected yet)</p>
 
   <svg id="map" viewBox="-40 0 1400 830" role="img" aria-label="Fiona data flow map"></svg>
