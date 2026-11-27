@@ -12,7 +12,7 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 - [ ] Real log texts instead of examples (stations.js: log, redcap)
 - [ ] Check how each block really works in the code
 - [ ] Scanners: real MRI scanner names in Bergen as DICOM sources
-- [ ] Exports: queue with delay (download + packaging)
+- [x] Exports: queue with delay (download + packaging)
 - [ ] Exports: simulate sending (CD burning, upload to Oslo/TSD, email, ...)
 
 ## To consider

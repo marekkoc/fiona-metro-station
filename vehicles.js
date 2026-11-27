@@ -12,6 +12,7 @@
 // Updated: 2026-11-27 - Exports: rPACS -> Exports -> TSD / CD Robot / Download / cPACS
 // Updated: 2026-11-27 - REDCap messages on the log board
 // Updated: 2026-11-27 - REDCap envelopes on the REDCap line
+// Updated: 2026-11-27 - Exports queue with delay
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -154,7 +155,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car") {
   const number = examNumber;
 
   // veh.mode: "drive" = on the road, "queue" = waiting in the queue at a stop
-  const veh = { g: v, path: path, color: color, mode: "drive", stop: null, removed: false };
+  const veh = { g: v, path: path, color: color, number: examNumber, mode: "drive", stop: null, removed: false };
   allVehicles.add(veh);
   let driven = 0, last = null;
 
@@ -169,7 +170,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car") {
       // reached the end of the queue at the next stop: join the queue
       const next = stopList[0];
       if (next) {
-        const q = getQueue(next.station, next.label);
+        const q = getQueue(next.station, next);
         const back = next.at - QUEUE_SPACING * q.list.length;   // place behind the last waiting vehicle
         if (driven >= back) {
           driven = back;
@@ -259,31 +260,70 @@ function sendEnvelope(station, msg, number, color) {
   requestAnimationFrame(step);
 }
 
-// Queues at stops (e.g. Assign): first come, first served
+// Queues at stops: first come, first served.
+// Stop with "label": waits for the user (button, e.g. Assign).
+// Stop with "delay": processed automatically, one vehicle at a time (e.g. Exports: download + packaging).
 const QUEUE_SPACING = 36;         // distance between waiting vehicles (vehicle 28 px + gap)
-const queues = {};                // station id -> { label, list: [vehicles], button }
+const queues = {};                // station id -> { stop, list: [vehicles], button, ring, busy }
 
-function getQueue(station, label) {
-  if (!queues[station]) queues[station] = { label: label, list: [], button: null };
+function getQueue(station, stop) {
+  if (!queues[station]) queues[station] = { stop: stop, list: [], button: null, ring: null, busy: false };
   return queues[station];
 }
 
-// Only the first vehicle in the queue blinks; one button per station releases it
+// The first vehicle leaves, the others move up
+function releaseFirst(station) {
+  const q = queues[station];
+  const first = q.list.shift();
+  first.g.classList.remove("waiting");
+  first.mode = "drive";
+  updateQueue(station);
+}
+
 function updateQueue(station) {
   const q = queues[station];
+  if (q.stop.delay) { processNext(station); return; }
+
+  // user action: only the first vehicle blinks; one button per station releases it
   q.list.forEach((veh, i) => veh.g.classList.toggle("waiting", i === 0));
   if (q.list.length && !q.button) {
     const [sx, sy] = point(station);
-    q.button = actionButton(sx, sy - 62, q.label, () => {
+    q.button = actionButton(sx, sy - 62, q.stop.label, () => {
       q.button = null;
-      const first = q.list.shift();       // the one that came first leaves first
-      first.g.classList.remove("waiting");
-      first.mode = "drive";
-      updateQueue(station);
+      releaseFirst(station);
     });
     q.button.querySelector("rect").style.stroke = q.list[0].color;   // border = colour of the vehicle it releases
     q.button.classList.add("pulse", "needs-action");                  // thick, pulsing border: user action needed
   }
+}
+
+// Automatic processing: progress ring around the station fills up during "delay" seconds
+const RING_R = 20;
+function processNext(station) {
+  const q = queues[station];
+  if (q.busy || !q.list.length) return;
+  q.busy = true;
+  const veh = q.list[0];
+  if (q.stop.startLog) logEntry(station, q.stop.startLog, veh.number, veh.color);
+
+  const [sx, sy] = point(station);
+  const c = 2 * Math.PI * RING_R;
+  q.ring = el("circle", {
+    cx: sx, cy: sy, r: RING_R, class: "ring", stroke: veh.color,
+    "stroke-dasharray": c, "stroke-dashoffset": c, transform: `rotate(-90 ${sx} ${sy})`,
+  }, actionsLayer);
+  q.ring.getBoundingClientRect();                            // let the browser draw the empty ring first
+  q.ring.style.transition = `stroke-dashoffset ${q.stop.delay}s linear`;
+  q.ring.style.strokeDashoffset = 0;
+
+  const gen = generation;
+  setTimeout(() => {
+    if (gen !== generation) return;                          // Reset
+    q.ring.remove();
+    q.ring = null;
+    q.busy = false;
+    releaseFirst(station);                                   // starts the next one
+  }, q.stop.delay * 1000);
 }
 
 // Routes built from the lines in stations.js
@@ -298,6 +338,7 @@ const EXPORT_LOGS = { rpacs: "selected for export", exports: "pseudonymized and 
 const fromQuarantine = importLine.segments[0].slice(importLine.segments[0].indexOf("quarantine") + 1);
 const fromAssign     = importLine.segments[0].slice(importLine.segments[0].indexOf("assign") + 1);
 const ASSIGN = { station: "assign", label: "Assign" };
+const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rPACS + packaging started" };
 
 // Sources: each has a button left of the station (dy = move it up/down). Buttons pulse until the first click.
 const SOURCES = [
@@ -331,16 +372,16 @@ const SOURCES = [
   // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
   // Four buttons under the Exports station (dx, dy = position of the button)
   { station: "exports", label: "▶ TSD", width: 110, dx: -15, dy: 70,
-    route: [...toExports, ...exportSegs[1].slice(1)], stops: [],
+    route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, tsd: "uploaded to TSD (University of Oslo)" } },
   { station: "exports", label: "▶ CD Robot", width: 110, dx: -15, dy: 110,
-    route: exportSegs[0], stops: [],
+    route: exportSegs[0], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, cdrobot: "burned on CD" } },
   { station: "exports", label: "▶ Download", width: 110, dx: -15, dy: 150,
-    route: [...toExports, ...exportSegs[2].slice(1)], stops: [],
+    route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, download: "ZIP ready to download / 7z link sent by email" } },
   { station: "exports", label: "▶ cPACS", width: 110, dx: -15, dy: 190,
-    route: [...toExports, ...exportSegs[3].slice(1)], stops: [],
+    route: [...toExports, ...exportSegs[3].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, cpacs: "received from Exports" } },
 ];
 
@@ -362,6 +403,7 @@ document.getElementById("reset").addEventListener("click", () => {
   allVehicles.clear();
   for (const station in queues) {
     if (queues[station].button) queues[station].button.remove();
+    if (queues[station].ring) queues[station].ring.remove();
     delete queues[station];
   }
   for (const source in sentFrom) delete sentFrom[source];
