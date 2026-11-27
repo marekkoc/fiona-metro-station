@@ -36,8 +36,8 @@ Draft. Items marked `?` need checking.
 3. **Attach line:** Your files -> Attach -> Assign (DICOM) or Research PACS (WSI, PDF/JPG)
 4. **Export line:** Research PACS -> Exports -> TSD / Clinical PACS / CD Robot / Download / email
 5. **Duplicate line:** Research PACS (project A) -> Duplicate -> Research PACS (project B)
-6. **NoAssign line:** Quarantine -> NoAssign -> Clinical PACS ?
-7. **REDCap line:** REDCap <-> Assign, Exports, Duplicate (metadata) ?
+6. **NoAssign line:** Quarantine -> NoAssign -> Clinical PACS
+7. **REDCap line:** REDCap <-> Assign, Attach, NoAssign, Exports, Migrate, Duplicate (metadata, REDCap API)
 
 ## Open questions
 

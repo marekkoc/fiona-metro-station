@@ -36,7 +36,7 @@ const STATIONS = [
     log: "anonymized: tags removed, UIDs replaced" },
   { id: "duplicate",  name: "Duplicate",         type: "module",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
-  { id: "attach",     name: "Attach",            type: "module",   x: 300,  y: 660, label: "below" },
+  { id: "attach",     name: "Attach",            type: "module",   x: 300,  y: 660, label: "belowright" },
   { id: "exports",    name: "Exports",           type: "module",   x: 1000, y: 520, label: "aboveleft",
     redcap: "Exports <-> REDCap: project and participant IDs read" },
   // bottom edge of Fiona
@@ -72,10 +72,15 @@ const LINES = [
   { id: "duplicate", name: "Duplicate line (project A -> project B)", color: "#c62828", twoWay: true, segments: [
       ["rpacs", [850, 60], [850, 220], "duplicate"],
   ]},
-  { id: "noassign", name: "NoAssign line ?", color: "#00838f", segments: [
+  { id: "noassign", name: "NoAssign line", color: "#00838f", segments: [
       ["quarantine", [370, 340], "noassign", [370, 60], "cpacs"],
   ]},
-  { id: "redcap", name: "REDCap line (metadata) ?", color: "#757575", dashed: true, twoWay: true, segments: [
+  // all 6 modules use the REDCap API (checked in module code 2026-11-27)
+  { id: "redcap", name: "REDCap line (metadata)", color: "#757575", dashed: true, twoWay: true, segments: [
       ["assign", [560, 710], "redcap", [890, 520], "exports"],
+      ["migrate", [240, 780], "redcap"],                  // left trunk
+      ["attach", [300, 780]],                             // joins the left trunk
+      ["noassign", [370, 420], [240, 550]],               // joins the left trunk
+      ["duplicate", [820, 590]],                          // joins the Exports branch
   ]},
 ];
