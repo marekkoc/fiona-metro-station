@@ -12,6 +12,7 @@ const FIONA_ZONE = { x: 200, y: 200, w: 860, h: 580 };
 // label: where the name is drawn: above | below | left | right | aboveleft | aboveright | belowleft | belowright
 //        overbutton = above the source button on the left (button width 110)
 // big: true = large system, drawn as a big "main station" with the name inside
+// line: the name is drawn in the colour of this line
 // log: text shown on the log board when a vehicle passes (EXAMPLE texts, not real Fiona logs yet)
 // redcap: message to/from REDCap when a vehicle passes; shown on the board as a REDCap entry (EXAMPLE texts)
 const STATIONS = [
@@ -24,23 +25,23 @@ const STATIONS = [
   { id: "scanners",   name: "Scanners (MRI/CT)", type: "external", x: 100,  y: 480, label: "above" },
   { id: "yourfiles",  name: "Your files",        type: "external", x: 100,  y: 660, label: "belowright" },
   // inside Fiona
-  { id: "noassign",   name: "NoAssign",          type: "module",   x: 370,  y: 322, label: "overbutton",
+  { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",   x: 370,  y: 322, label: "overbutton",
     redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
-  { id: "migrate",    name: "Migrate",           type: "module",   x: 240,  y: 250, label: "right",
+  { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "right",
     log: "requested from Clinical PACS (C-MOVE)",
     redcap: "Migrate <-> REDCap: participant records read" },
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 420,  y: 340, label: "aboveright",
     log: "received, stored in quarantine" },
-  { id: "assign",     name: "Assign",            type: "module",   x: 560,  y: 340, label: "above",
+  { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 560,  y: 340, label: "above",
     log: "assigned to project, participant and event",
     redcap: "Assign <-> REDCap: project, participant and event saved" },
   { id: "anonym",     name: "Anonymization",     type: "step",     x: 680,  y: 340, label: "above",
     log: "anonymized: tags removed, UIDs replaced" },
-  { id: "duplicate",  name: "Duplicate",         type: "module",   x: 820,  y: 250, label: "overbutton",
+  { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
-  { id: "attach",     name: "Attach",            type: "module",   x: 300,  y: 660, label: "belowright",
+  { id: "attach",     name: "Attach",            type: "module", line: "attach",   x: 300,  y: 660, label: "belowright",
     redcap: "Attach <-> REDCap: project and study records read, saved" },
-  { id: "exports",    name: "Exports",           type: "module",   x: 1000, y: 520, label: "aboveleft",
+  { id: "exports",    name: "Exports",           type: "module", line: "export",   x: 1000, y: 520, label: "aboveleft",
     redcap: "Exports <-> REDCap: project and participant IDs read" },
   // bottom edge of Fiona
   { id: "redcap",     name: "REDCap",            type: "module",   big: true, x: 630, y: 780 },

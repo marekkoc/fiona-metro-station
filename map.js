@@ -118,8 +118,13 @@ for (const s of STATIONS) {
     el("circle", { cx: s.x, cy: s.y, r: s.type === "step" ? 8 : 12 }, g);
   }
   const lp = LABEL_POS[s.label];
+  const lineColor = s.line ? LINES.find(l => l.id === s.line).color : null;
   const t = el("text", { x: s.x + lp.dx, y: s.y + lp.dy, "text-anchor": lp.anchor }, g);
   t.textContent = s.name;
+  if (lineColor) {                                          // name in the colour of its line, bold
+    t.style.fill = lineColor;
+    t.classList.add("line-label");
+  }
 }
 
 // 3. Legend (HTML, under the map)
