@@ -231,7 +231,7 @@ function logEntry(station, text, number, color) {
 
 // REDCap messages: envelope from the module to REDCap (request) and back (answer).
 // The log entry appears when the envelope reaches REDCap.
-const ENVELOPE_SPEED = 360;                                  // pixels per second (vehicles: 120)
+const ENVELOPE_SPEED = 480;                                  // pixels per second (vehicles: 120)
 const envelopesLayer = el("g", { class: "envelopes" }, svg);
 let generation = 0;                                          // changes on Reset: old envelopes stop
 
