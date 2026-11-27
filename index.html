@@ -63,12 +63,17 @@
     #board tbody tr:first-child { animation: newrow 1s ease-out; }
     @keyframes newrow { from { background: #495057; } to { background: transparent; } }
     #board .exam { display: inline-block; min-width: 2.5em; text-align: center; border-radius: 4px; font-weight: 700; }
-    .toggles { margin: 0 0 6px; font-weight: 600; }
+    .map-wrap { position: relative; max-width: 1400px; }
+    .toggles { position: absolute; top: 10px; right: 12px; margin: 0; padding: 4px 10px; font-weight: 600;
+               background: rgba(255,255,255,.9); border: 1px solid #dee2e6; border-radius: 6px; }
     .toggles input { accent-color: #757575; }
     /* Show REDCap off: REDCap stays on the map (dimmed), the rest is hidden but still recorded */
     .hide-redcap .line-redcap, .hide-redcap .envelope, .hide-redcap .flash-redcap,
     .hide-redcap #log tr.row-redcap { display: none; }
     .hide-redcap .station[data-id="redcap"], .hide-redcap #legend .legend-redcap { opacity: 0.3; }
+    .shapes { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+    .shapes li { display: flex; align-items: center; gap: 6px; }
+    .shapes svg { height: 22px; width: auto; overflow: visible; }
     .shapes { color: #495057; font-size: 0.9rem; }
   </style>
 </head>
@@ -76,10 +81,19 @@
   <h1>Fiona – metro-style simulation</h1>
 
   <ul id="legend"></ul>
-  <p class="toggles"><label><input type="checkbox" id="show-redcap" checked> Show REDCap</label></p>
-  <p class="shapes">▬ large system (main station) &nbsp; ■ external system &nbsp; ● Fiona module &nbsp; • Fiona step &nbsp; ⬚ open question (not connected yet)</p>
+  <!-- station shapes: same CSS classes as on the map -->
+  <ul class="shapes">
+    <li><svg viewBox="0 0 60 26"><g class="station big"><rect x="2" y="2" width="56" height="22" rx="6"/></g></svg>large system (main station)</li>
+    <li><svg viewBox="0 0 26 26"><g class="station external"><rect x="4" y="4" width="18" height="18" rx="4"/></g></svg>external system</li>
+    <li><svg viewBox="0 0 26 26"><g class="station module"><circle cx="13" cy="13" r="9"/></g></svg>Fiona module</li>
+    <li><svg viewBox="0 0 26 26"><g class="station step"><circle cx="13" cy="13" r="6"/></g></svg>Fiona step</li>
+    <li><svg viewBox="0 0 26 26"><g class="station open"><rect x="4" y="4" width="18" height="18" rx="4"/></g></svg>open question (not connected yet)</li>
+  </ul>
 
-  <svg id="map" viewBox="-40 0 1400 830" role="img" aria-label="Fiona data flow map"></svg>
+  <div class="map-wrap">
+    <svg id="map" viewBox="-40 0 1400 830" role="img" aria-label="Fiona data flow map"></svg>
+    <p class="toggles"><label><input type="checkbox" id="show-redcap" checked> Show REDCap</label></p>
+  </div>
 
   <section id="board">
     <h2>Log board <small>(example messages)</small> <button id="reset" type="button">↺ Reset</button></h2>
