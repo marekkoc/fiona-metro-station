@@ -12,7 +12,6 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 - [ ] SAFE, HUNT cloud: how does data get there?
 - [ ] Apply, User, Trace: stations or not?
-- [ ] NoAssign takes the first study from the Assign queue
 - [ ] Attach: Log in also for DICOM and WSI
 - [ ] Vehicles on the road keep distance
 - [ ] Zoom: detailed simulation of each module
