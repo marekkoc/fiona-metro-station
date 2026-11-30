@@ -28,6 +28,7 @@
 //          symmetric to Quarantine (135 px); Import line comes into Quarantine from below
 // Updated: 2026-11-30 - REDCap -> Exports: 45 degrees into Exports, no longer along the Export line
 // Updated: 2026-11-30 - T shape: NoAssign - Quarantine - Assign at y=400, line from Scanners turns up (90 degree arc) into Quarantine
+// Updated: 2026-11-30 - Migrate: coupling list, steps in vehicles.js
 // Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
@@ -66,8 +67,7 @@ const STATIONS = [
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",   x: 385,  y: 400, label: "overbuttonlow",
     redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "rightup",
-    log: "requested from Clinical PACS (C-MOVE)",
-    redcap: "Migrate <-> REDCap: participant records read" },
+    redcap: "Migrate <-> REDCap: coupling list searched" },     // steps: vehicles.js MIGRATE
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 520,  y: 400, label: "belowright",
     log: "received, stored in quarantine" },
   { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 655,  y: 400, label: "abovehigh",
@@ -185,10 +185,10 @@ const STATION_DESC = {
                 in:   "Study waiting in quarantine; ZIP from Exports (sendTo.php)",
                 out:  "Pseudonymized study (birth date 19000101) to Clinical PACS; Exports ZIP to Clinical PACS or CD Robot",
                 action: "Select the study in NoAssign" },
-  migrate:    { role: "Requests studies from Clinical PACS.",
-                in:   "User request",
-                out:  "C-MOVE request to Clinical PACS; the study comes back to quarantine",
-                action: "Select studies and request them" },
+  migrate:    { role: "Copies studies from Clinical PACS for entries in a coupling list (uploaded in Assign first).",
+                in:   "Coupling list (REDCap)",
+                out:  "C-MOVE request to Clinical PACS; the study comes to quarantine and is assigned automatically (populateIncoming.py)",
+                action: "Upload the coupling list (csv) in Assign first; then search it, validate in Clinical PACS, start moving (keep the page open)" },
   quarantine: { role: "Incoming studies wait here until they are assigned.",
                 in:   "Studies from Scanners and Clinical PACS",
                 out:  "Assign (with project) or NoAssign (without project)" },

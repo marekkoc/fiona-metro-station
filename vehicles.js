@@ -36,6 +36,15 @@
 // Updated: 2026-11-30 - legend of vehicles and icons
 // Updated: 2026-11-30 - Quarantine: "Assign" and "NoAssign" buttons appear together (stop.alt), symmetric to the cPACS line
 // Updated: 2026-11-30 - NoAssign is no longer a source: white like other modules
+// Updated: 2026-11-30 - Migrate: coupling list, findscu, movescu; assigned automatically (populateIncoming.py);
+//          logs[station] may be { text, redcap } (own REDCap message for this route)
+// Updated: 2026-11-30 - envelope caption on the way back from REDCap (Migrate: "coupling list")
+// Updated: 2026-11-30 - Migrate button first uploads the coupling list (csv) in Assign, then becomes "Request";
+//          log entries without an examination (number null); after Request the button is "Coupling List" again
+// Updated: 2026-11-30 - "Request" after the upload: thick pulsing border (needs-action), hint on the board; envelope onBack
+// Updated: 2026-11-30 - blinking rays around the "Request" button (buttonRays)
+// Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
+//          captions without technical names ("request", "subject list")
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -221,10 +230,12 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
     for (const p of pts) {
       if (typeof p !== "string") continue;
       passes[p] = (passes[p] || 0) + 1;
-      const custom = Array.isArray(lgs[p]) ? lgs[p][passes[p] - 1] : lgs[p];
+      let custom = Array.isArray(lgs[p]) ? lgs[p][passes[p] - 1] : lgs[p];
+      let redcapMsg;                                        // own REDCap message: { text, redcap }
+      if (custom && typeof custom === "object") { redcapMsg = custom.redcap; custom = custom.text; }
       const text = custom || byId[p].log;
       from = lengthAt(path, total, p, from);
-      if (text || morphs[p]) logList.push({ station: p, text: text, at: from });   // morphs: also without a log text
+      if (text || morphs[p]) logList.push({ station: p, text: text, at: from, redcap: redcapMsg });   // morphs: also without a log text
     }
   }
   setRoute(points, stops, logs);
@@ -271,7 +282,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
         if (m === "mask") { masked = true; draw(current); }       // anonymized
         else if (m) draw(m);
         // module talks to REDCap: an envelope goes to REDCap and back
-        const msg = byId[entry.station].redcap;
+        const msg = entry.redcap || byId[entry.station].redcap;
         if (msg && !noRedcap.includes(entry.station)) sendEnvelope(entry.station, msg, number, color);
       }
 
@@ -308,9 +319,10 @@ function logEntry(station, text, number, color, iconText = "📄", caption = "")
   const tr = document.createElement("tr");
   tr.style.color = color;                                   // text in the vehicle's colour
   tr.className = "row-" + station;                          // e.g. row-redcap (can be hidden)
+  const noExam = number === null;                           // e.g. coupling list: no examination
   tr.innerHTML = `<td>${time}</td>
-    <td><span class="exam" style="background:${color};color:${textColor(color)}">#${number}</span></td>
-    <td class="module"></td><td>Exam #${number} ${text}</td>`;
+    <td>${noExam ? "" : `<span class="exam" style="background:${color};color:${textColor(color)}">#${number}</span>`}</td>
+    <td class="module"></td><td>${noExam ? "" : `Exam #${number} `}${text}</td>`;
   tr.querySelector(".module").textContent = s.board || s.name;   // textContent: "<Prisma>" is text, not HTML
   logBody.prepend(tr);
   while (logBody.rows.length > LOG_ROWS) logBody.lastElementChild.remove();
@@ -322,7 +334,9 @@ const ENVELOPE_SPEED = 480;                                  // pixels per secon
 const envelopesLayer = el("g", { class: "envelopes" }, svg);
 let generation = 0;                                          // changes on Reset: old envelopes stop
 
-function sendEnvelope(station, msg, number, color) {
+// caption: text over the envelope on its way back from REDCap (e.g. "coupling list")
+// onBack: called when the envelope is back at the module
+function sendEnvelope(station, msg, number, color, caption = "", onBack = null) {
   const pts = REDCAP_ROUTES[station];
   if (!pts) return;
   const path = el("path", { d: pathD(pts), fill: "none", stroke: "none" }, envelopesLayer);
@@ -331,6 +345,8 @@ function sendEnvelope(station, msg, number, color) {
   const g = el("g", { class: "envelope" }, envelopesLayer);
   el("rect", { x: -8, y: -6, width: 16, height: 12, rx: 2, fill: color, stroke: "#212529", "stroke-width": 1.5 }, g);
   el("path", { d: "M -8 -6 L 0 1 L 8 -6", fill: "none", stroke: "#212529", "stroke-width": 1.5 }, g);   // flap
+  const cap = caption ? el("text", { y: -11, "text-anchor": "middle", class: "envelope-caption", display: "none" }, g) : null;
+  if (cap) cap.textContent = caption;
 
   const gen = generation;
   let start = null, arrived = false;
@@ -338,8 +354,12 @@ function sendEnvelope(station, msg, number, color) {
     if (gen !== generation) return;                         // Reset
     if (start === null) start = time;
     const d = (time - start) / 1000 * ENVELOPE_SPEED;       // 0..total: there, total..2*total: back
-    if (d >= 2 * total) { g.remove(); path.remove(); return; }
-    if (!arrived && d >= total) { arrived = true; logEntry("redcap", msg, number, color); }
+    if (d >= 2 * total) { g.remove(); path.remove(); if (onBack) onBack(); return; }
+    if (!arrived && d >= total) {
+      arrived = true;
+      logEntry("redcap", msg, number, color);
+      if (cap) cap.removeAttribute("display");               // the answer comes back with its caption
+    }
     const p = path.getPointAtLength(d < total ? d : 2 * total - d);
     g.setAttribute("transform", `translate(${p.x} ${p.y})`);
     requestAnimationFrame(step);
@@ -423,7 +443,7 @@ function processNext(station) {
   for (const [sec, text, icon, caption] of q.stop.events || []) {
     setTimeout(() => {
       if (gen !== generation) return;
-      if (icon && icon.startsWith("redcap:")) sendEnvelope(icon.slice(7), text, veh.number, veh.color);
+      if (icon && icon.startsWith("redcap:")) sendEnvelope(icon.slice(7), text, veh.number, veh.color, caption);
       else logEntry(station, text, veh.number, veh.color, icon || "📄", caption);
     }, sec * 1000);
   }
@@ -509,6 +529,12 @@ const ANONYM = { station: "anonym", delay: 1, startLog: "transfer request taken 
                           [0.9, "sent to Research PACS (storescu)"],
                           [0.9, "anonymizeAndSend.py <-> REDCap: transfer_date saved", "redcap:anonym"]] };
 const MASKED = { anonym: "mask" };
+// Migrate (Migrate/index.php, php/queryClinicalPACS.php, php/moveFromClinicalPACS.php): coupling list from REDCap,
+// AccessionNumber checked in Clinical PACS (findscu), then C-MOVE (movescu); the browser runs the queue.
+// The study does not wait in Quarantine: populateIncoming.py finds it in the coupling list and creates the transfer request.
+// Migrate itself sends no data: the coupling list comes from REDCap (envelope with a caption), the study is checked
+// in Clinical PACS (findscu), then a request (C-MOVE) travels along the Migrate line to Clinical PACS;
+// the study (vehicle) starts there (migrateRequest below).
 // Email (createZipFileCmd.php:836-933): two separate emails, first the link (valid 7 days), then the password
 // ring = preparing the emails; the emails are sent after the ring, with a short break between them
 const EMAIL = { station: "email", delay: 2, startLog: "preparing two emails",
@@ -531,8 +557,10 @@ const SOURCES = [
   { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "van" },
   { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "trailer" },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Assign line
-  { station: "migrate", label: "▶ Request", width: 100, dx: 75, dy: 0,      // under the "Migrate" label
-    route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
+  { station: "migrate", label: "▶ Coupling List", width: 120, dx: 75, dy: 0, coupling: true,   // under the "Migrate" label
+    route: [...importLine.segments[1], ...fromQuarantine], stops: [ANONYM], morphs: MASKED,   // the study starts at cPACS
+    logs: { assign: { text: "matched in coupling list, transfer request created automatically (populateIncoming.py)",
+                      redcap: "populateIncoming.py <-> REDCap: coupling list matched, transfer request saved" } } },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
   // width 110: the name is drawn over the button (label "overbutton")
   { station: "dicom", label: "▶ Upload", width: 110,
@@ -615,13 +643,131 @@ for (const [icon, text] of LEGEND_ICONS) {
   vehicleLegend.appendChild(li);
 }
 
+// Coupling list (Assign/index.php:40-44, php/upload-couplings-file.php): a csv file from the user's computer is
+// uploaded in Assign and stored in REDCap; Migrate reads it from REDCap. Before that, Migrate has nothing to move.
+let couplingLoaded = false, couplingBusy = false, couplingIcon = null, couplingButton = null;
+const COUPLING_COLOR = SOURCE_COLORS.migrate[4];
+function uploadCouplingList(btn) {
+  if (couplingBusy) return;
+  couplingBusy = true;
+  btn.classList.remove("pulse");
+  // icon with a caption flies from Migrate to Assign
+  const [fx, fy] = point("migrate"), [tx, ty] = point("assign");
+  couplingIcon = el("g", { class: "coupling-icon" }, actionsLayer);
+  el("text", { x: 0, y: 0, "text-anchor": "middle", "font-size": 26 }, couplingIcon).textContent = "📄";
+  el("text", { x: 0, y: -26, "text-anchor": "middle", class: "envelope-caption" }, couplingIcon).textContent = "subject list (csv)";
+  const gen = generation, FLY = 1.5;
+  let start = null;
+  function fly(time) {
+    if (gen !== generation) return;                          // Reset
+    if (start === null) start = time;
+    const t = Math.min(1, (time - start) / 1000 / FLY);
+    couplingIcon.setAttribute("transform", `translate(${fx + (tx - 5 - fx) * t} ${fy - 10 + (ty + 44 - fy + 10) * t})`);   // ends at (650, 444), under the button
+    if (t < 1) { requestAnimationFrame(fly); return; }
+    // at Assign: the user uploads the file
+    couplingButton = actionButton(tx - 5, ty - 35, "Upload Coupling List", () => {   // (650, 365), the icon under it
+      couplingButton = null;
+      couplingIcon.remove();
+      couplingIcon = null;
+      logEntry("assign", "coupling list uploaded (csv)", null, COUPLING_COLOR);
+      sendEnvelope("assign", "Assign <-> REDCap: coupling list imported (csv)", null, COUPLING_COLOR, "",
+                   () => logEntry("migrate", "coupling list ready: click Request", null, COUPLING_COLOR));
+      couplingLoaded = true;
+      couplingBusy = false;
+      btn.querySelector("text").textContent = "▶ Request";    // Migrate can move studies now
+      btn.querySelector("text").style.fontSize = "";
+      btn.classList.add("pulse", "needs-action");            // thick pulsing border: the user's turn at Migrate
+      requestRays = buttonRays(btn, COUPLING_COLOR);
+    }, true, 180);
+    couplingButton.querySelector("rect").style.stroke = COUPLING_COLOR;
+    couplingButton.classList.add("pulse", "needs-action");
+  }
+  requestAnimationFrame(fly);
+}
+// Migrate: subject list from REDCap -> study checked in Clinical PACS -> request to Clinical PACS -> study leaves Clinical PACS
+const TOKEN_SPEED = 240;                                     // pixels per second
+function migrateRequest(src) {
+  const gen = generation, c = COUPLING_COLOR;
+  const later = (sec, fn) => setTimeout(() => { if (gen === generation) fn(); }, sec * 1000);
+  sendEnvelope("migrate", "Migrate <-> REDCap: subject list (coupling list) searched", null, c, "subject list", () => {
+    logEntry("migrate", "subject list received from REDCap", null, c);
+    later(0.3, () => logEntry("migrate", "study found in Clinical PACS", null, c));
+    later(0.7, () => {
+      logEntry("migrate", "request sent to Clinical PACS: send the study to Fiona", null, c);
+      // the request travels along the Migrate line to Clinical PACS
+      const path = el("path", { d: pathD(migrateLine.segments[0]), fill: "none", stroke: "none" }, actionsLayer);
+      const total = path.getTotalLength();
+      const tok = el("g", { class: "token" }, actionsLayer);
+      el("circle", { r: 7, fill: c, stroke: "#212529", "stroke-width": 1.5 }, tok);
+      el("text", { y: -12, "text-anchor": "middle", class: "envelope-caption" }, tok).textContent = "request";
+      let start = null;
+      function step(time) {
+        if (gen !== generation) { tok.remove(); path.remove(); return; }   // Reset
+        if (start === null) start = time;
+        const d = (time - start) / 1000 * TOKEN_SPEED;
+        if (d >= total) {
+          tok.remove(); path.remove();
+          sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap, src.morphs);   // study leaves cPACS
+          return;
+        }
+        const p = path.getPointAtLength(d);
+        tok.setAttribute("transform", `translate(${p.x} ${p.y})`);
+        requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    });
+  });
+}
+
+// Blinking rays around a button (like a waiting vehicle); returns the rays group
+function buttonRays(btn, color) {
+  const r = btn.querySelector("rect");
+  const w = +r.getAttribute("width"), h = +r.getAttribute("height");
+  const g = el("g", { class: "btn-rays" }, btn);
+  btn.insertBefore(g, btn.firstChild);                       // under the button
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    const ax = w / 2 + 6, ay = h / 2 + 6;                    // inner ellipse just outside the button
+    el("line", {
+      x1: Math.cos(a) * ax, y1: Math.sin(a) * ay, x2: Math.cos(a) * (ax + 12), y2: Math.sin(a) * (ay + 12),
+      stroke: color, "stroke-width": 3, "stroke-linecap": "round",
+    }, g);
+  }
+  return g;
+}
+let requestRays = null;
+
+function resetCouplingList() {
+  couplingLoaded = couplingBusy = false;
+  if (couplingIcon) couplingIcon.remove();
+  if (couplingButton) couplingButton.remove();
+  couplingIcon = couplingButton = null;
+  const btn = sendButtons[SOURCES.findIndex(src => src.coupling)];
+  btn.querySelector("text").textContent = SOURCES.find(src => src.coupling).label;
+  btn.querySelector("text").style.fontSize = "13px";
+  btn.classList.remove("needs-action");
+  if (requestRays) { requestRays.remove(); requestRays = null; }
+}
+
 const sendButtons = SOURCES.map(src => {
   const [x, y] = point(src.station);
   const bx = src.dx !== undefined ? x + src.dx : x - 22 - src.width / 2;      // default: left of the station
   const btn = actionButton(bx, y + (src.dy || 0), src.label, () => {
+    if (src.coupling && !couplingLoaded) { uploadCouplingList(btn); return; }   // Migrate: coupling list first
     btn.classList.remove("pulse");
+    if (src.coupling) {                                       // after Request: the next run starts with a coupling list again
+      couplingLoaded = false;
+      btn.classList.remove("needs-action");
+      if (requestRays) { requestRays.remove(); requestRays = null; }
+      btn.querySelector("text").textContent = src.label;
+      btn.querySelector("text").style.fontSize = "13px";
+      btn.classList.add("pulse");
+      migrateRequest(src);
+      return;
+    }
     sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap, src.morphs);
   }, false, src.width);
+  if (src.coupling) btn.querySelector("text").style.fontSize = "13px";
   btn.querySelector("rect").style.stroke = SOURCE_COLORS[src.station][2];   // border in the station's colour
   btn.classList.add("pulse");
   return btn;
@@ -644,4 +790,5 @@ document.getElementById("reset").addEventListener("click", () => {
   generation++;
   envelopesLayer.replaceChildren();
   sendButtons.forEach(btn => btn.classList.add("pulse"));
+  resetCouplingList();
 });
