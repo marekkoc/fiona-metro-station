@@ -40,6 +40,12 @@ const z = FIONA_ZONE;
 el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 24, class: "zone" }, svg);
 el("text", { x: z.x + z.w / 2, y: z.y + 30, "text-anchor": "middle", class: "zone-label" }, svg).textContent = "Fiona";
 
+// 0b. Stripes pattern: anonymized vehicles (vehicles.js, masked)
+const defs = el("defs", {}, svg);
+const stripes = el("pattern", { id: "anon-stripes", patternUnits: "userSpaceOnUse", width: 6, height: 6,
+                                patternTransform: "rotate(45)" }, defs);
+el("rect", { width: 3, height: 6, fill: "rgba(33, 37, 41, 0.45)" }, stripes);
+
 // 1. Lines (drawn first, so stations are on top)
 const linesLayer = el("g", {}, svg);
 for (const line of LINES) {

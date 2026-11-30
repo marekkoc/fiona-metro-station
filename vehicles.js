@@ -32,6 +32,8 @@
 // Updated: 2026-11-30 - events may come after the ring; the vehicle waits for the last one (Email)
 // Updated: 2026-11-30 - NoAssign takes the first study waiting for Assign (same quarantine list in Fiona); veh.reroute()
 // Updated: 2026-11-30 - studies wait in Quarantine; its button "Assign" or NoAssign takes them; user stops: dx
+// Updated: 2026-11-30 - Anonymization: quick automatic stop, anonymized vehicles get stripes (morph "mask")
+// Updated: 2026-11-30 - legend of vehicles and icons
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -160,7 +162,10 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
   const myNumber = examNumber;
 
   // draws the vehicle with the given shape; called again when the vehicle changes shape (morphs)
+  // masked: anonymized data, the coloured parts of the vehicle get diagonal stripes
+  let current = shape, masked = false;
   function draw(shapeName) {
+    current = shapeName;
     rays.replaceChildren();
     body.replaceChildren();
     const half = SHAPES[shapeName].half;                          // half of the vehicle length
@@ -173,6 +178,12 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
       }, rays);
     }
     SHAPES[shapeName].draw(body, color);
+    if (masked) for (const r of body.querySelectorAll("rect")) {
+      if (r.getAttribute("fill") !== color) continue;              // not the windscreen
+      const m = r.cloneNode();
+      m.setAttribute("fill", "url(#anon-stripes)");
+      body.appendChild(m);
+    }
     label.textContent = SHAPES[shapeName].text || myNumber;
   }
   draw(shape);
@@ -212,7 +223,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
       const custom = Array.isArray(lgs[p]) ? lgs[p][passes[p] - 1] : lgs[p];
       const text = custom || byId[p].log;
       from = lengthAt(path, total, p, from);
-      if (text) logList.push({ station: p, text: text, at: from });
+      if (text || morphs[p]) logList.push({ station: p, text: text, at: from });   // morphs: also without a log text
     }
   }
   setRoute(points, stops, logs);
@@ -254,8 +265,10 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
       // passed a station: log entry (the vehicle does not stop)
       while (logList.length && driven >= logList[0].at) {
         const entry = logList.shift();
-        logEntry(entry.station, entry.text, number, color);
-        if (morphs[entry.station]) draw(morphs[entry.station]);   // e.g. packed into ZIP in Exports
+        if (entry.text) logEntry(entry.station, entry.text, number, color);
+        const m = morphs[entry.station];                          // e.g. packed into ZIP in Exports
+        if (m === "mask") { masked = true; draw(current); }       // anonymized
+        else if (m) draw(m);
         // module talks to REDCap: an envelope goes to REDCap and back
         const msg = byId[entry.station].redcap;
         if (msg && !noRedcap.includes(entry.station)) sendEnvelope(entry.station, msg, number, color);
@@ -404,12 +417,12 @@ function processNext(station) {
   if (q.stop.startLog) logEntry(station, q.stop.startLog, veh.number, veh.color);
   // events: [seconds, text, icon, caption] - log entries during or after the ring (seconds from the ring start)
   const gen = generation;
-  // icon "redcap": an envelope from Exports to REDCap and back (the REDCap call is made by Exports createZipFileCmd.php)
+  // icon "redcap:<station>": an envelope from that station to REDCap and back (e.g. TSD: Exports createZipFileCmd.php)
   for (const [sec, text, icon, caption] of q.stop.events || []) {
     setTimeout(() => {
       if (gen !== generation) return;
-      if (icon === "redcap") sendEnvelope("exports", text, veh.number, veh.color);
-      else logEntry(station, text, veh.number, veh.color, icon, caption);
+      if (icon && icon.startsWith("redcap:")) sendEnvelope(icon.slice(7), text, veh.number, veh.color);
+      else logEntry(station, text, veh.number, veh.color, icon || "📄", caption);
     }, sec * 1000);
   }
 
@@ -472,8 +485,15 @@ const DOWNLOAD = { station: "download", label: "Download", dy: 40, startLog: "ZI
                    after: 3, afterStartLog: "download to the user's computer started",
                    afterLog: "ZIP saved on the user's computer", afterIcon: "💻" };
 // Exports packs the study into a ZIP; NoAssign sendTo.php unzips it again (cPACS, CD Robot)
-const ZIPPED   = { exports: "zip" };
-const UNZIPPED = { exports: "zip", noassign: "car" };
+// data in Research PACS are anonymized: vehicles that start there are masked (stripes)
+const ZIPPED   = { rpacs: "mask", exports: "zip" };
+const UNZIPPED = { rpacs: "mask", exports: "zip", noassign: "car" };
+// Anonymization (anonymizeAndSend.py, _docs/przeplyw-danych-do-research-pacs-szczegoly-20261019.org step 6): quick
+const ANONYM = { station: "anonym", delay: 1, startLog: "transfer request taken by anonymizeAndSend.py",
+                 events: [[0.4, "tags anonymized, UIDs replaced, burned-in text removed (if detected)"],
+                          [0.9, "sent to Research PACS (storescu)"],
+                          [0.9, "anonymizeAndSend.py <-> REDCap: transfer_date saved", "redcap:anonym"]] };
+const MASKED = { anonym: "mask" };
 // Email (createZipFileCmd.php:836-933): two separate emails, first the link (valid 7 days), then the password
 // ring = preparing the emails; the emails are sent after the ring, with a short break between them
 const EMAIL = { station: "email", delay: 2, startLog: "preparing two emails",
@@ -481,7 +501,7 @@ const EMAIL = { station: "email", delay: 2, startLog: "preparing two emails",
                          [3.3, "email 2 sent: password", "✉️", "password"]] };
 // TSD (uploadToTSD, createZipFileCmd.php:991-1156): REDCap read, ZIP upload (stream); the access token is not shown
 const TSD = { station: "tsd", delay: 3, startLog: "upload to TSD started",
-              events: [[0.3, "Exports <-> REDCap: TSD project info read (group, id, folder)", "redcap"],
+              events: [[0.3, "Exports <-> REDCap: TSD project info read (group, id, folder)", "redcap:exports"],
                        [2.6, "ZIP uploaded to TSD (University of Oslo)", "📤", "ZIP"]] };
 // CD Robot: NoAssign sendTo.php sends the unzipped DICOM files (storescu); the robot burns the CD itself
 const CDROBOT = { station: "cdrobot", delay: 3, startLog: "DICOM files received from NoAssign (storescu), burning CD",
@@ -492,16 +512,16 @@ const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rP
 const SOURCES = [
   // Scanner -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
   // width 110: the scanner name is drawn over the button (label "overbutton")
-  { station: "skyra", label: "▶ Send", width: 110, route: fromScanner("skyra"), stops: [ASSIGN], logs: IN_ASSIGN },
-  { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN], logs: IN_ASSIGN, shape: "van" },
-  { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN], logs: IN_ASSIGN, shape: "trailer" },
+  { station: "skyra", label: "▶ Send", width: 110, route: fromScanner("skyra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
+  { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "van" },
+  { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "trailer" },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Import line
   { station: "migrate", label: "▶ Request", width: 100, dx: 75, dy: 0,      // under the "Migrate" label
-    route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN], logs: IN_ASSIGN },
+    route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
   // width 110: the name is drawn over the button (label "overbutton")
   { station: "dicom", label: "▶ Upload", width: 110,
-    route: fromFile("dicom", [...attachLine.segments[0], ...fromAssign]), stops: [ASSIGN_ATTACH],
+    route: fromFile("dicom", [...attachLine.segments[0], ...fromAssign]), stops: [ASSIGN_ATTACH, ANONYM], morphs: MASKED,
     logs: { attach: "DICOM zip uploaded, new study created" } },
   { station: "wsi", label: "▶ Upload", width: 110,
     route: fromFile("wsi", ["yourfiles", ...attachLine.segments[1]]), stops: [], shape: "truck",
@@ -519,7 +539,7 @@ const SOURCES = [
             cpacs: "received from Fiona (pseudonymized)" } },
   // Duplicate (FionaDocs): copy a study from a source project to a target project, new PatientID
   { station: "duplicate", label: "▶ Duplicate", width: 110,
-    route: [...duplicateLine.segments[0], ...duplicateLine.segments[0].slice(0, -1).reverse()], stops: [],
+    route: [...duplicateLine.segments[0], ...duplicateLine.segments[0].slice(0, -1).reverse()], stops: [], morphs: { rpacs: "mask" },
     logs: { rpacs: ["selected in source project", "copy stored in target project"],
             duplicate: "copied, PatientID replaced" } },
   // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
@@ -535,7 +555,7 @@ const SOURCES = [
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   { station: "exports", label: "▶ Email", width: 100, dx: 150, dy: -114,
-    route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { exports: "sevenz" },
+    route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { rpacs: "mask", exports: "sevenz" },
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, packaged (ZIP), hospital addresses checked, encrypted (7z with password)" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
   { station: "exports", label: "▶ cPACS", width: 100, dx: -56, dy: -30,   // under the "Exports" name
@@ -554,6 +574,47 @@ function takeFromAssign(src) {
   q.list.splice(q.list.indexOf(veh), 1);
   veh.reroute(src.route, src.logs, src.noRedcap);
   updateQueue("quarantine");                                // the next vehicle gets the Assign button
+}
+
+// Legend: vehicles (drawn with SHAPES, grey) and icons
+const LEGEND_VEHICLES = [
+  ["car", "MRI study, DICOM files"], ["van", "CT study"], ["trailer", "PET/CT study (PET + CT)"],
+  ["truck", "WSI (pathology)"], ["small", "PDF/JPG"], ["zip", "ZIP (Exports)"], ["sevenz", "encrypted 7z (Email)"],
+  ["car", "anonymized (Research PACS)", true],
+];
+const LEGEND_ICONS = [["📄", "log entry"], ["✉️", "email"], ["💻", "download to the computer"], ["📤", "upload (TSD)"], ["💿", "CD burned"]];
+const vehicleLegend = document.getElementById("vehicle-legend");
+const LEGEND_COLOR = "#ced4da";
+for (const [shapeName, text, masked] of LEGEND_VEHICLES) {
+  const li = document.createElement("li");
+  const w = 2 * SHAPES[shapeName].half + 4;
+  const lsvg = document.createElementNS(SVG_NS, "svg");
+  lsvg.setAttribute("viewBox", `${-w / 2} -12 ${w} 24`);
+  const g = el("g", {}, lsvg);
+  SHAPES[shapeName].draw(g, LEGEND_COLOR);
+  if (masked) for (const r of g.querySelectorAll("rect")) {
+    if (r.getAttribute("fill") !== LEGEND_COLOR) continue;
+    const m = r.cloneNode();
+    m.setAttribute("fill", "url(#anon-stripes)");
+    g.appendChild(m);
+  }
+  if (SHAPES[shapeName].text) el("text", { x: 0, y: 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700 }, g).textContent = SHAPES[shapeName].text;
+  li.append(lsvg, text);
+  vehicleLegend.appendChild(li);
+}
+{ // REDCap message: the same envelope as on the REDCap line
+  const li = document.createElement("li");
+  const lsvg = document.createElementNS(SVG_NS, "svg");
+  lsvg.setAttribute("viewBox", "-10 -8 20 16");
+  el("rect", { x: -8, y: -6, width: 16, height: 12, rx: 2, fill: LEGEND_COLOR, stroke: "#212529", "stroke-width": 1.5 }, lsvg);
+  el("path", { d: "M -8 -6 L 0 1 L 8 -6", fill: "none", stroke: "#212529", "stroke-width": 1.5 }, lsvg);
+  li.append(lsvg, "REDCap message");
+  vehicleLegend.appendChild(li);
+}
+for (const [icon, text] of LEGEND_ICONS) {
+  const li = document.createElement("li");
+  li.textContent = `${icon} ${text}`;
+  vehicleLegend.appendChild(li);
 }
 
 const sendButtons = SOURCES.map(src => {

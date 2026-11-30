@@ -23,6 +23,7 @@
 // Updated: 2026-11-30 - CD Robot back on the right (y=320), its line turns back from NoAssign; TSD lower (y=520)
 // Updated: 2026-11-30 - NoAssign REDCap branch joins the left trunk at 45 degrees
 // Updated: 2026-11-30 - Quarantine closer to Assign (x=495), name below left
+// Updated: 2026-11-30 - REDCap line from Anonymization (anonymizeAndSend.py: transfer_date)
 // Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
@@ -68,8 +69,7 @@ const STATIONS = [
   { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 575,  y: 460, label: "above",
     log: "assigned to project, participant and event",
     redcap: "Assign <-> REDCap: project, participant and event saved" },
-  { id: "anonym",     name: "Anonymization",     type: "step",     x: 695,  y: 460, label: "above",
-    log: "anonymized: tags removed, UIDs replaced" },
+  { id: "anonym",     name: "Anonymization",     type: "step",     x: 695,  y: 460, label: "above" },   // steps: vehicles.js ANONYM
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",   x: 300,  y: 690, label: "belowright",
@@ -130,6 +130,7 @@ const LINES = [
       ["attach", [300, 780]],                             // joins the left trunk
       ["noassign", [370, 440], [240, 600]],               // under the NoAssign button, joins the left trunk
       ["duplicate", [820, 590]],                          // joins the Exports branch
+      ["anonym", [695, 715]],                             // anonymizeAndSend.py writes transfer_date; joins the Exports branch
   ]},
 ];
 
@@ -144,6 +145,7 @@ const REDCAP_ROUTES = {
   assign:    ["assign", [575, 710], "redcap"],
   exports:   ["exports", [890, 520], "redcap"],
   duplicate: ["duplicate", [820, 590], "redcap"],
+  anonym:    ["anonym", [695, 715], "redcap"],
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
   noassign:  ["noassign", [370, 440], [240, 600], [240, 780], "redcap"],
