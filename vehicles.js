@@ -21,6 +21,9 @@
 // Updated: 2026-11-30 - vehicle shapes by modality: MRI car, CT van, PET car with trailer (PET + CT)
 // Updated: 2026-11-30 - Your files: DICOM, WSI, PDF/JPG as three sources with their own Upload buttons
 // Updated: 2026-11-30 - Exports -> CD Robot via NoAssign sendTo.php
+// Updated: 2026-11-30 - Download: the vehicle waits at Download until the user clicks; user stops: dy, startLog
+// Updated: 2026-11-30 - morphs: vehicle changes shape at a station (Exports: ZIP parcel; NoAssign sendTo.php: unzipped)
+// Updated: 2026-11-30 - user stops with "after": progress ring after the click (Download to the computer)
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -79,6 +82,10 @@ const SHAPES = {
     el("rect", { x: -10, y: -7, width: 28, height: 14, rx: 4, fill: color, ...OUTLINE }, g);  // car
     el("rect", { x: 10, y: -5, width: 5, height: 10, rx: 1, fill: "#fff" }, g);              // windscreen
   }},
+  zip: { half: 17, text: "ZIP", draw(g, color) {                                   // ZIP parcel (after Exports)
+    el("rect", { x: -17, y: -9, width: 34, height: 18, rx: 2, fill: color, ...OUTLINE }, g);
+    el("line", { x1: -15, y1: -6, x2: 15, y2: -6, stroke: "#212529", "stroke-width": 2, "stroke-dasharray": "2 2" }, g);  // zipper
+  }},
   small: { half: 9, draw(g, color) {
     el("rect", { x: -9, y: -6, width: 18, height: 12, rx: 4, fill: color, ...OUTLINE }, g);
     el("rect", { x: 3, y: -4, width: 4, height: 8, rx: 1, fill: "#fff" }, g);       // windscreen
@@ -123,7 +130,8 @@ function textColor(hex) {
 // logs: { station: "text" } - log texts for this route only (instead of the station's default log)
 // shape: "car" (default), "truck" (long, e.g. WSI), "small" (e.g. PDF/JPG)
 // noRedcap: stations that do not talk to REDCap on this route (e.g. NoAssign sendTo.php)
-function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRedcap = []) {
+// morphs: { station: shape } - the vehicle changes shape when it passes the station (e.g. Exports -> "zip")
+function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRedcap = [], morphs = {}) {
   const path = routePath(points);
   const total = path.getTotalLength();
   const stopList = stops
@@ -138,24 +146,29 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
   const v = el("g", { class: "vehicle" }, vehiclesLayer);   // moves (translate)
   const rot = el("g", {}, v);                                 // turns with the road (rotate)
 
-  // glowing rays around the vehicle, visible only while waiting (see .rays in index.html)
-  const rays = el("g", { class: "rays" }, rot);
-  const half = SHAPES[shape].half;                               // half of the vehicle length
-  el("circle", { r: half + 12, fill: color, opacity: 0.3 }, rays);
-  for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6;                                    // every 30 degrees
-    el("line", {
-      x1: Math.cos(a) * (half + 5), y1: Math.sin(a) * (half + 5), x2: Math.cos(a) * (half + 18), y2: Math.sin(a) * (half + 18),
-      stroke: color, "stroke-width": 3, "stroke-linecap": "round",
-    }, rays);
+  const rays = el("g", { class: "rays" }, rot);                   // glowing rays, visible only while waiting (index.html)
+  const body = el("g", { class: "body" }, rot);                   // the vehicle itself
+  // number (or e.g. "ZIP"): outside "rot", so it is always upright and readable
+  const label = el("text", { class: "number", x: -2, y: 4, "text-anchor": "middle", fill: textColor(color) }, v);
+  const myNumber = examNumber;
+
+  // draws the vehicle with the given shape; called again when the vehicle changes shape (morphs)
+  function draw(shapeName) {
+    rays.replaceChildren();
+    body.replaceChildren();
+    const half = SHAPES[shapeName].half;                          // half of the vehicle length
+    el("circle", { r: half + 12, fill: color, opacity: 0.3 }, rays);
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;                                  // every 30 degrees
+      el("line", {
+        x1: Math.cos(a) * (half + 5), y1: Math.sin(a) * (half + 5), x2: Math.cos(a) * (half + 18), y2: Math.sin(a) * (half + 18),
+        stroke: color, "stroke-width": 3, "stroke-linecap": "round",
+      }, rays);
+    }
+    SHAPES[shapeName].draw(body, color);
+    label.textContent = SHAPES[shapeName].text || myNumber;
   }
-
-  // the vehicle itself
-  const body = el("g", { class: "body" }, rot);
-  SHAPES[shape].draw(body, color);
-
-  // number: outside "rot", so it is always upright and readable
-  el("text", { class: "number", x: -2, y: 4, "text-anchor": "middle", fill: textColor(color) }, v).textContent = examNumber;
+  draw(shape);
 
   // position + direction: two points just behind and just ahead of the vehicle
   function place(dist) {
@@ -213,6 +226,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
       while (logList.length && driven >= logList[0].at) {
         const entry = logList.shift();
         logEntry(entry.station, entry.text, number, color);
+        if (morphs[entry.station]) draw(morphs[entry.station]);   // e.g. packed into ZIP in Exports
         // module talks to REDCap: an envelope goes to REDCap and back
         const msg = byId[entry.station].redcap;
         if (msg && !noRedcap.includes(entry.station)) sendEnvelope(entry.station, msg, number, color);
@@ -237,12 +251,12 @@ const LOG_ROWS = 200;                // older entries are removed (the board scr
 const logBody = document.getElementById("log");
 const flashLayer = el("g", { class: "flashes" }, svg);
 
-function logEntry(station, text, number, color) {
+function logEntry(station, text, number, color, iconText = "📄") {
   const s = byId[station];
 
   // icon at the station, disappears after the animation
   const icon = el("text", { x: s.x + 16, y: s.y - 14, class: "flash flash-" + station }, flashLayer);
-  icon.textContent = "📄";
+  icon.textContent = iconText;
   setTimeout(() => icon.remove(), 3000);   // same time as the CSS animation
 
   // row on the board
@@ -314,12 +328,25 @@ function updateQueue(station) {
   if (q.stop.delay) { processNext(station); return; }
 
   // user action: only the first vehicle blinks; one button per station releases it
-  q.list.forEach((veh, i) => veh.g.classList.toggle("waiting", i === 0));
-  if (q.list.length && !q.button) {
+  // busy: the action after the click is running (e.g. download ring), the vehicle does not blink
+  q.list.forEach((veh, i) => veh.g.classList.toggle("waiting", i === 0 && !q.busy));
+  if (q.list.length && !q.button && !q.busy) {
     const [sx, sy] = point(station);
-    q.button = actionButton(sx, sy - 62, q.stop.label, () => {
+    // startLog: log entry when the vehicle starts waiting; dy: button position (default 62 px above the station)
+    if (q.stop.startLog) logEntry(station, q.stop.startLog, q.list[0].number, q.list[0].color);
+    q.button = actionButton(sx, sy + (q.stop.dy ?? -62), q.stop.label, () => {
       q.button = null;
-      releaseFirst(station);
+      const st = q.stop, veh = q.list[0];
+      if (!st.after) { releaseFirst(station); return; }
+      // after the click: progress ring for "after" seconds, then a log entry with its own icon, then the vehicle goes on
+      q.busy = true;
+      updateQueue(station);                                         // stop blinking
+      if (st.afterStartLog) logEntry(station, st.afterStartLog, veh.number, veh.color);
+      runRing(station, q, veh.color, st.after, () => {
+        if (st.afterLog) logEntry(station, st.afterLog, veh.number, veh.color, st.afterIcon);
+        q.busy = false;
+        releaseFirst(station);
+      });
     });
     q.button.querySelector("rect").style.stroke = q.list[0].color;   // border = colour of the vehicle it releases
     q.button.classList.add("pulse", "needs-action");                  // thick, pulsing border: user action needed
@@ -335,14 +362,22 @@ function processNext(station) {
   const veh = q.list[0];
   if (q.stop.startLog) logEntry(station, q.stop.startLog, veh.number, veh.color);
 
+  runRing(station, q, veh.color, q.stop.delay, () => {
+    q.busy = false;
+    releaseFirst(station);                                   // starts the next one
+  });
+}
+
+// Progress ring around the station: fills up in "seconds", then calls done()
+function runRing(station, q, color, seconds, done) {
   const [sx, sy] = point(station);
   const c = 2 * Math.PI * RING_R;
   q.ring = el("circle", {
-    cx: sx, cy: sy, r: RING_R, class: "ring", stroke: veh.color,
+    cx: sx, cy: sy, r: RING_R, class: "ring", stroke: color,
     "stroke-dasharray": c, "stroke-dashoffset": c, transform: `rotate(-90 ${sx} ${sy})`,
   }, actionsLayer);
   q.ring.getBoundingClientRect();                            // let the browser draw the empty ring first
-  q.ring.style.transition = `stroke-dashoffset ${q.stop.delay}s linear`;
+  q.ring.style.transition = `stroke-dashoffset ${seconds}s linear`;
   q.ring.style.strokeDashoffset = 0;
 
   const gen = generation;
@@ -350,9 +385,8 @@ function processNext(station) {
     if (gen !== generation) return;                          // Reset
     q.ring.remove();
     q.ring = null;
-    q.busy = false;
-    releaseFirst(station);                                   // starts the next one
-  }, q.stop.delay * 1000);
+    done();
+  }, seconds * 1000);
 }
 
 // Routes built from the lines in stations.js
@@ -373,6 +407,13 @@ const ASSIGN = { station: "assign", label: "Assign" };
 // kind of file -> Your files -> rest of the route (rest starts at "yourfiles")
 const fromFile = (id, rest) => [...attachLine.segments.find(seg => seg[0] === id), ...rest.slice(1)];
 const fromScanner = id => [...importLine.segments.find(seg => seg[0] === id), ...importLine.segments[0].slice(1)];
+// Download: ZIP stays in the export folder until the user downloads it from the Exports page (button under the station)
+const DOWNLOAD = { station: "download", label: "Download", dy: 40, startLog: "ZIP ready, waiting for the user to download",
+                   after: 3, afterStartLog: "download to the user's computer started",
+                   afterLog: "ZIP saved on the user's computer", afterIcon: "💻" };
+// Exports packs the study into a ZIP; NoAssign sendTo.php unzips it again (cPACS, CD Robot)
+const ZIPPED   = { exports: "zip" };
+const UNZIPPED = { exports: "zip", noassign: "car" };
 const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rPACS + packaging started" };
 
 // Sources: each has a button left of the station (dy = move it up/down). Buttons pulse until the first click.
@@ -410,22 +451,22 @@ const SOURCES = [
   // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
   // Each button is over its line (dx, dy = position of the button relative to Exports)
   { station: "exports", label: "▶ TSD", width: 100, dx: 150, dy: -34,
-    route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE],
+    route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE], morphs: ZIPPED,
     logs: { ...EXPORT_LOGS, tsd: "uploaded to TSD (University of Oslo)" } },
   // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
   { station: "exports", label: "▶ CD Robot", width: 100, dx: 150, dy: -234,
-    route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE], noRedcap: ["noassign"],
+    route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101",
             cdrobot: "received from Exports via NoAssign, burned on CD" } },
   { station: "exports", label: "▶ Download", width: 100, dx: 150, dy: 46,
-    route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE],
-    logs: { ...EXPORT_LOGS, download: "ZIP ready to download" } },
+    route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
+    logs: EXPORT_LOGS },
   { station: "exports", label: "▶ Email", width: 100, dx: 150, dy: -114,
-    route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE],
+    route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE], morphs: ZIPPED,
     logs: { ...EXPORT_LOGS, email: "encrypted 7z created, link and password sent in two emails" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
   { station: "exports", label: "▶ cPACS", width: 100, dx: -56, dy: -30,   // under the "Exports" name
-    route: [...toExports, ...exportSegs[3].slice(1), ...exportToCpacs], stops: [EXPORT_QUEUE], noRedcap: ["noassign"],
+    route: [...toExports, ...exportSegs[3].slice(1), ...exportToCpacs], stops: [EXPORT_QUEUE], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, AccessionNumber FIONA..., packaged (ZIP)",
             noassign: "ZIP from Exports unzipped, birth date set to 19000101",
             cpacs: "received from Exports via NoAssign" } },
@@ -436,7 +477,7 @@ const sendButtons = SOURCES.map(src => {
   const bx = src.dx !== undefined ? x + src.dx : x - 22 - src.width / 2;      // default: left of the station
   const btn = actionButton(bx, y + (src.dy || 0), src.label, () => {
     btn.classList.remove("pulse");
-    sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap);
+    sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap, src.morphs);
   }, false, src.width);
   btn.querySelector("rect").style.stroke = SOURCE_COLORS[src.station][2];   // border in the station's colour
   btn.classList.add("pulse");
