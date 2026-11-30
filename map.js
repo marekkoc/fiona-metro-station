@@ -97,6 +97,9 @@ const LABEL_POS = {
   aboveleft:  { dx: -12, dy: -22, anchor: "end" },
   aboveright: { dx: 12,  dy: -22, anchor: "start" },
   overbutton: { dx: -77, dy: -24, anchor: "middle" },   // over a 110 px button left of the station
+  overbuttonlow: { dx: -72, dy: -10, anchor: "middle" }, // NoAssign: over its lowered button (room for Request above)
+  rightup:    { dx: 34,  dy: -25, anchor: "start" },    // Migrate: right and up, its button below the name
+  abovelefthigh: { dx: -12, dy: -56, anchor: "end" },   // Exports: higher, the cPACS button below the name
   belowleft:  { dx: -14, dy: 30,  anchor: "end" },
   belowright: { dx: 10,  dy: 30,  anchor: "start" },
 };

@@ -363,7 +363,7 @@ const SOURCES = [
   { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN] },
   { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN] },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Import line
-  { station: "migrate", label: "▶ Request", width: 100,
+  { station: "migrate", label: "▶ Request", width: 100, dx: 75, dy: 0,      // under the "Migrate" label
     route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN] },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
   { station: "yourfiles", label: "▶ DICOM", width: 100, dy: -40,
@@ -376,7 +376,7 @@ const SOURCES = [
     route: ["yourfiles", ...attachLine.segments[1]], stops: [{ station: "attach", label: "Log in" }], shape: "small",
     logs: { attach: "PDF/JPG converted to DICOM", rpacs: "added to existing study as new series" } },
   // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project
-  { station: "noassign", label: "▶ NoAssign", width: 110,
+  { station: "noassign", label: "▶ NoAssign", width: 100, dx: -72, dy: 12,   // lowered, under its label
     route: noassignLine.segments[0], stops: [],
     logs: { quarantine: "selected in NoAssign (no project)",
             noassign: "pseudonymized, birth date set to 19000101",
@@ -401,7 +401,7 @@ const SOURCES = [
     route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, email: "encrypted 7z created, link and password sent in two emails" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
-  { station: "exports", label: "▶ cPACS", width: 100, dx: -320, dy: -30,
+  { station: "exports", label: "▶ cPACS", width: 100, dx: -56, dy: -30,   // under the "Exports" name
     route: [...toExports, ...exportSegs[3].slice(1), ...afterNoAssign], stops: [EXPORT_QUEUE], noRedcap: ["noassign"],
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, AccessionNumber FIONA..., packaged (ZIP)",
             noassign: "ZIP from Exports unzipped, birth date set to 19000101",
