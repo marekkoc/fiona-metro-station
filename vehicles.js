@@ -27,6 +27,7 @@
 // Updated: 2026-11-30 - Email: 7z parcel, two separate emails (link, password); delay stops: events
 // Updated: 2026-11-30 - icons other than the log icon (emails, download) fly to the right, out of Fiona
 // Updated: 2026-11-30 - icon caption (e.g. "link", "password" over the email icons)
+// Updated: 2026-11-30 - TSD: REDCap read, upload; event icon "redcap" = envelope from Exports
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -370,8 +371,13 @@ function processNext(station) {
   if (q.stop.startLog) logEntry(station, q.stop.startLog, veh.number, veh.color);
   // events: [seconds, text, icon] - log entries while the ring fills up (e.g. two emails)
   const gen = generation;
+  // icon "redcap": an envelope from Exports to REDCap and back (the REDCap call is made by Exports createZipFileCmd.php)
   for (const [sec, text, icon, caption] of q.stop.events || []) {
-    setTimeout(() => { if (gen === generation) logEntry(station, text, veh.number, veh.color, icon, caption); }, sec * 1000);
+    setTimeout(() => {
+      if (gen !== generation) return;
+      if (icon === "redcap") sendEnvelope("exports", text, veh.number, veh.color);
+      else logEntry(station, text, veh.number, veh.color, icon, caption);
+    }, sec * 1000);
   }
 
   runRing(station, q, veh.color, q.stop.delay, () => {
@@ -430,6 +436,10 @@ const UNZIPPED = { exports: "zip", noassign: "car" };
 const EMAIL = { station: "email", delay: 3, startLog: "sending two emails",
                 events: [[0.5, "email 1 sent: link to the encrypted archive (valid 7 days)", "✉️", "link"],
                          [2.5, "email 2 sent: password", "✉️", "password"]] };
+// TSD (uploadToTSD, createZipFileCmd.php:991-1156): REDCap read, ZIP upload (stream); the access token is not shown
+const TSD = { station: "tsd", delay: 3, startLog: "upload to TSD started",
+              events: [[0.3, "Exports <-> REDCap: TSD project info read (group, id, folder)", "redcap"],
+                       [2.6, "ZIP uploaded to TSD (University of Oslo)", "📤", "ZIP"]] };
 const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rPACS + packaging started" };
 
 // Sources: each has a button left of the station (dy = move it up/down). Buttons pulse until the first click.
@@ -467,8 +477,8 @@ const SOURCES = [
   // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
   // Each button is over its line (dx, dy = position of the button relative to Exports)
   { station: "exports", label: "▶ TSD", width: 100, dx: 150, dy: -34,
-    route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE], morphs: ZIPPED,
-    logs: { ...EXPORT_LOGS, tsd: "uploaded to TSD (University of Oslo)" } },
+    route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE, TSD], morphs: ZIPPED,
+    logs: EXPORT_LOGS },
   // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
   { station: "exports", label: "▶ CD Robot", width: 100, dx: 150, dy: -234,
     route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE], noRedcap: ["noassign"], morphs: UNZIPPED,
