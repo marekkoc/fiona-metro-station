@@ -28,6 +28,8 @@
 // Updated: 2026-11-30 - icons other than the log icon (emails, download) fly to the right, out of Fiona
 // Updated: 2026-11-30 - icon caption (e.g. "link", "password" over the email icons)
 // Updated: 2026-11-30 - TSD: REDCap read, upload; event icon "redcap" = envelope from Exports
+// Updated: 2026-11-30 - CD Robot: burning CD (ring), CD icon at the end
+// Updated: 2026-11-30 - events may come after the ring; the vehicle waits for the last one (Email)
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -369,7 +371,7 @@ function processNext(station) {
   q.busy = true;
   const veh = q.list[0];
   if (q.stop.startLog) logEntry(station, q.stop.startLog, veh.number, veh.color);
-  // events: [seconds, text, icon] - log entries while the ring fills up (e.g. two emails)
+  // events: [seconds, text, icon, caption] - log entries during or after the ring (seconds from the ring start)
   const gen = generation;
   // icon "redcap": an envelope from Exports to REDCap and back (the REDCap call is made by Exports createZipFileCmd.php)
   for (const [sec, text, icon, caption] of q.stop.events || []) {
@@ -380,9 +382,15 @@ function processNext(station) {
     }, sec * 1000);
   }
 
+  // the vehicle goes on after the ring and after the last event
+  const lastEvent = Math.max(0, ...(q.stop.events || []).map(e => e[0]));
+  const extra = Math.max(0, lastEvent + 0.3 - q.stop.delay);
   runRing(station, q, veh.color, q.stop.delay, () => {
-    q.busy = false;
-    releaseFirst(station);                                   // starts the next one
+    setTimeout(() => {
+      if (gen !== generation) return;                        // Reset
+      q.busy = false;
+      releaseFirst(station);                                 // starts the next one
+    }, extra * 1000);
   });
 }
 
@@ -433,13 +441,17 @@ const DOWNLOAD = { station: "download", label: "Download", dy: 40, startLog: "ZI
 const ZIPPED   = { exports: "zip" };
 const UNZIPPED = { exports: "zip", noassign: "car" };
 // Email (createZipFileCmd.php:836-933): two separate emails, first the link (valid 7 days), then the password
-const EMAIL = { station: "email", delay: 3, startLog: "sending two emails",
-                events: [[0.5, "email 1 sent: link to the encrypted archive (valid 7 days)", "✉️", "link"],
-                         [2.5, "email 2 sent: password", "✉️", "password"]] };
+// ring = preparing the emails; the emails are sent after the ring, with a short break between them
+const EMAIL = { station: "email", delay: 2, startLog: "preparing two emails",
+                events: [[2.1, "email 1 sent: link to the encrypted archive (valid 7 days)", "✉️", "link"],
+                         [3.3, "email 2 sent: password", "✉️", "password"]] };
 // TSD (uploadToTSD, createZipFileCmd.php:991-1156): REDCap read, ZIP upload (stream); the access token is not shown
 const TSD = { station: "tsd", delay: 3, startLog: "upload to TSD started",
               events: [[0.3, "Exports <-> REDCap: TSD project info read (group, id, folder)", "redcap"],
                        [2.6, "ZIP uploaded to TSD (University of Oslo)", "📤", "ZIP"]] };
+// CD Robot: NoAssign sendTo.php sends the unzipped DICOM files (storescu); the robot burns the CD itself
+const CDROBOT = { station: "cdrobot", delay: 3, startLog: "DICOM files received from NoAssign (storescu), burning CD",
+                  events: [[2.8, "CD burned", "💿", "CD"]] };
 const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rPACS + packaging started" };
 
 // Sources: each has a button left of the station (dy = move it up/down). Buttons pulse until the first click.
@@ -481,9 +493,8 @@ const SOURCES = [
     logs: EXPORT_LOGS },
   // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
   { station: "exports", label: "▶ CD Robot", width: 100, dx: 150, dy: -234,
-    route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE], noRedcap: ["noassign"], morphs: UNZIPPED,
-    logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101",
-            cdrobot: "received from Exports via NoAssign, burned on CD" } },
+    route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE, CDROBOT], noRedcap: ["noassign"], morphs: UNZIPPED,
+    logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101" } },
   { station: "exports", label: "▶ Download", width: 100, dx: 150, dy: 46,
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
