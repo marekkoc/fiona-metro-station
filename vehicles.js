@@ -20,6 +20,7 @@
 // Updated: 2026-11-30 - Exports buttons over their lines
 // Updated: 2026-11-30 - vehicle shapes by modality: MRI car, CT van, PET car with trailer (PET + CT)
 // Updated: 2026-11-30 - Your files: DICOM, WSI, PDF/JPG as three sources with their own Upload buttons
+// Updated: 2026-11-30 - Exports -> CD Robot via NoAssign sendTo.php
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -365,7 +366,8 @@ const toExports = exportSegs[0].slice(0, exportSegs[0].indexOf("exports") + 1); 
 const EXPORT_LOGS = { rpacs: "selected for export", exports: "pseudonymized and packaged" };
 const fromQuarantine = importLine.segments[0].slice(importLine.segments[0].indexOf("quarantine") + 1);
 const fromAssign     = importLine.segments[0].slice(importLine.segments[0].indexOf("assign") + 1);
-const afterNoAssign  = noassignLine.segments[0].slice(noassignLine.segments[0].indexOf("noassign") + 1);   // NoAssign -> cPACS
+const exportToCpacs  = exportSegs[6].slice(1);                                                             // NoAssign -> cPACS (orange)
+const toCdRobot      = exportSegs[5].slice(1);                                                             // NoAssign -> CD Robot
 const ASSIGN = { station: "assign", label: "Assign" };
 // scanner -> Scanners -> Import line
 // kind of file -> Your files -> rest of the route (rest starts at "yourfiles")
@@ -407,21 +409,23 @@ const SOURCES = [
             duplicate: "copied, PatientID replaced" } },
   // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
   // Each button is over its line (dx, dy = position of the button relative to Exports)
-  { station: "exports", label: "▶ TSD", width: 100, dx: 150, dy: -114,
+  { station: "exports", label: "▶ TSD", width: 100, dx: 150, dy: -34,
     route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, tsd: "uploaded to TSD (University of Oslo)" } },
-  { station: "exports", label: "▶ CD Robot", width: 100, dx: 150, dy: -34,
-    route: exportSegs[0], stops: [EXPORT_QUEUE],
-    logs: { ...EXPORT_LOGS, cdrobot: "burned on CD" } },
+  // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
+  { station: "exports", label: "▶ CD Robot", width: 100, dx: 150, dy: -234,
+    route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE], noRedcap: ["noassign"],
+    logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101",
+            cdrobot: "received from Exports via NoAssign, burned on CD" } },
   { station: "exports", label: "▶ Download", width: 100, dx: 150, dy: 46,
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, download: "ZIP ready to download" } },
-  { station: "exports", label: "▶ Email", width: 100, dx: 150, dy: 106,
+  { station: "exports", label: "▶ Email", width: 100, dx: 150, dy: -114,
     route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, email: "encrypted 7z created, link and password sent in two emails" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
   { station: "exports", label: "▶ cPACS", width: 100, dx: -56, dy: -30,   // under the "Exports" name
-    route: [...toExports, ...exportSegs[3].slice(1), ...afterNoAssign], stops: [EXPORT_QUEUE], noRedcap: ["noassign"],
+    route: [...toExports, ...exportSegs[3].slice(1), ...exportToCpacs], stops: [EXPORT_QUEUE], noRedcap: ["noassign"],
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, AccessionNumber FIONA..., packaged (ZIP)",
             noassign: "ZIP from Exports unzipped, birth date set to 19000101",
             cpacs: "received from Exports via NoAssign" } },

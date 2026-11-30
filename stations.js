@@ -13,6 +13,16 @@
 // Updated: 2026-11-30 - Your files: three sources (DICOM, WSI, PDF/JPG) joined like the scanners
 // Updated: 2026-11-30 - Your files branch and Attach 30 px lower
 // Updated: 2026-11-30 - Scanners 20 px higher (y=460); NoAssign REDCap branch 20 px higher (stays above the Import line)
+// Updated: 2026-11-30 - CD Robot next to Clinical PACS, fed by NoAssign sendTo.php (like Clinical PACS)
+// Updated: 2026-11-30 - Quarantine, Assign, Anonymization at y=460: Import line straight from Scanners
+// Updated: 2026-11-30 - NoAssign lower (y=400); REDCap branch over its name and button;
+//          NoAssign -> cPACS (x=391) and Exports -> CD Robot (x=379) side by side, not overlapping
+// Updated: 2026-11-30 - REDCap branch under the NoAssign button; ARROW_AT: arrow positions moved
+// Updated: 2026-11-30 - Exports -> CD Robot leaves the NoAssign vertical at y=320, goes up at x=215
+// Updated: 2026-11-30 - Exports -> cPACS on its own orange line (x=379), not on the NoAssign line
+// Updated: 2026-11-30 - CD Robot back on the right (y=320), its line turns back from NoAssign; TSD lower (y=520)
+// Updated: 2026-11-30 - NoAssign REDCap branch joins the left trunk at 45 degrees
+// Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -47,17 +57,17 @@ const STATIONS = [
   { id: "wsi",        name: "WSI",               type: "external", x: 40, y: 690, label: "overbutton" },
   { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 40, y: 750, label: "overbutton" },
   // inside Fiona
-  { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",   x: 385,  y: 322, label: "overbuttonlow",
+  { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",   x: 385,  y: 400, label: "overbuttonlow",
     redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "rightup",
     log: "requested from Clinical PACS (C-MOVE)",
     redcap: "Migrate <-> REDCap: participant records read" },
-  { id: "quarantine", name: "Quarantine",        type: "step",     x: 435,  y: 340, label: "aboveright",
+  { id: "quarantine", name: "Quarantine",        type: "step",     x: 435,  y: 460, label: "aboveright",
     log: "received, stored in quarantine" },
-  { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 575,  y: 340, label: "above",
+  { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 575,  y: 460, label: "above",
     log: "assigned to project, participant and event",
     redcap: "Assign <-> REDCap: project, participant and event saved" },
-  { id: "anonym",     name: "Anonymization",     type: "step",     x: 695,  y: 340, label: "above",
+  { id: "anonym",     name: "Anonymization",     type: "step",     x: 695,  y: 460, label: "above",
     log: "anonymized: tags removed, UIDs replaced" },
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
@@ -68,10 +78,11 @@ const STATIONS = [
   // bottom edge of Fiona
   { id: "redcap",     name: "REDCap",            type: "module",   big: true, x: 630, y: 780 },
   // outside, right (targets)
-  { id: "tsd",        name: "TSD",               type: "external", x: 1245, y: 440, label: "right" },
-  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 1245, y: 520, label: "right" },
+  // CD Robot gets ZIPs from Exports via NoAssign sendTo.php; its line turns back to the right side
+  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 1245, y: 320, label: "right" },
+  { id: "tsd",        name: "TSD",               type: "external", x: 1245, y: 520, label: "right" },
   { id: "download",   name: "Download",          type: "external", x: 1245, y: 600, label: "right" },
-  { id: "email",      name: "Email",             type: "external", x: 1245, y: 660, label: "right" },
+  { id: "email",      name: "Email",             type: "external", x: 1245, y: 440, label: "right" },
   { id: "safe",       name: "SAFE ?",            type: "open",     x: 1245, y: 730, label: "right" },
   { id: "hunt",       name: "HUNT cloud ?",      type: "open",     x: 1245, y: 800, label: "right" },
 ];
@@ -80,7 +91,7 @@ const STATIONS = [
 // twoWay: true = data goes both ways, no direction arrows
 const LINES = [
   { id: "import", name: "Import line", color: "#2e7d32", segments: [
-      ["scanners", [315, 460], "quarantine", "assign", "anonym", [780, 340], [900, 220], [900, 60], "rpacs"],
+      ["scanners", "quarantine", "assign", "anonym", [780, 460], [900, 340], [900, 60], "rpacs"],
       ["cpacs", [435, 60], "quarantine"],
       ["skyra", [70, 400], [70, 460], "scanners"],                             // scanners -> Scanners
       ["force", "scanners"],
@@ -90,34 +101,42 @@ const LINES = [
       ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
-      ["yourfiles", "attach", [405, 585], [405, 510], "assign"],                // DICOM
+      ["yourfiles", "attach", [405, 585], [450, 585], "assign"],                // DICOM
       ["attach", [600, 690], [940, 350], [940, 60], "rpacs"],                              // WSI, PDF/JPG
       ["dicom", [70, 630], [70, 690], "yourfiles"],                            // kinds of files -> Your files
       ["wsi", "yourfiles"],
       ["pdfjpg", [70, 750], [70, 690], "yourfiles"],
   ]},
   { id: "export", name: "Export line", color: "#ef6c00", segments: [
-      ["rpacs", [1000, 60], "exports", "cdrobot"],
-      ["exports", [1080, 440], "tsd"],
+      ["rpacs", [1000, 60], "exports"],
+      ["exports", "tsd"],
       ["exports", [1000, 600], "download"],
       ["exports", [385, 520], "noassign"],                                     // to cPACS via NoAssign sendTo.php (from below)
-      ["exports", [1000, 660], "email"],
+      ["exports", [1080, 440], "email"],
+      ["noassign", [379, 388], [379, 320], "cdrobot"],                         // Exports ZIP -> NoAssign sendTo.php -> back right to CD Robot
+      ["noassign", [379, 388], [379, 60], "cpacs"],                            // Exports ZIP -> NoAssign sendTo.php -> cPACS
   ]},
   { id: "duplicate", name: "Duplicate line (project A -> project B)", color: "#c62828", twoWay: true, segments: [
       ["rpacs", [850, 60], [850, 220], "duplicate"],
   ]},
   { id: "noassign", name: "NoAssign line", color: "#00838f", segments: [
-      ["quarantine", [385, 340], "noassign", [385, 60], "cpacs"],
+      ["quarantine", [385, 410], "noassign", [391, 388], [391, 60], "cpacs"],
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27)
   { id: "redcap", name: "REDCap line (metadata)", color: "#757575", dashed: true, twoWay: true, segments: [
       ["assign", [575, 710], "redcap", [890, 520], "exports"],
       ["migrate", [240, 780], "redcap"],                  // left trunk
       ["attach", [300, 780]],                             // joins the left trunk
-      ["noassign", [385, 334], [309, 410], [240, 410]],               // parallel to the Import line, joins the left trunk
+      ["noassign", [370, 440], [240, 600]],               // under the NoAssign button, joins the left trunk
       ["duplicate", [820, 590]],                          // joins the Exports branch
   ]},
 ];
+
+// Arrow position on a straight piece "x1,y1>x2,y2" (0 = start, 1 = end), when the middle is a bad place
+const ARROW_AT = {
+  "450,585>575,460": 0.3,   // Attach -> Assign: lower, away from the Export line crossing
+  "240,170>330,80": 0.25,   // Migrate diagonal: lower, away from the CD Robot line
+};
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line
 const REDCAP_ROUTES = {
@@ -126,7 +145,7 @@ const REDCAP_ROUTES = {
   duplicate: ["duplicate", [820, 590], "redcap"],
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
-  noassign:  ["noassign", [385, 334], [309, 410], [240, 410], [240, 780], "redcap"],
+  noassign:  ["noassign", [370, 440], [240, 600], [240, 780], "redcap"],
 };
 
 // Station descriptions, shown in the panel under the map when a station is clicked.
@@ -158,7 +177,7 @@ const STATION_DESC = {
                 out:  "Uploaded via Attach, added to an existing study in Research PACS" },
   noassign:   { role: "Forwards a study from quarantine to Clinical PACS without a project.",
                 in:   "Study waiting in quarantine; ZIP from Exports (sendTo.php)",
-                out:  "Pseudonymized study (birth date 19000101) to Clinical PACS",
+                out:  "Pseudonymized study (birth date 19000101) to Clinical PACS; Exports ZIP to Clinical PACS or CD Robot",
                 action: "Select the study in NoAssign" },
   migrate:    { role: "Requests studies from Clinical PACS.",
                 in:   "User request",
@@ -184,7 +203,7 @@ const STATION_DESC = {
                 action: "Choose files and upload (PDF/JPG: log in first)" },
   exports:    { role: "Pseudonymizes and packages data from Research PACS.",
                 in:   "Studies from Research PACS",
-                out:  "TSD, CD Robot, Download, Email, Clinical PACS (via NoAssign)",
+                out:  "TSD, Download, Email; Clinical PACS and CD Robot via NoAssign",
                 action: "Select studies and the target" },
   redcap:     { role: "Database: projects, participants, events and study metadata.",
                 in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API)",
@@ -192,7 +211,7 @@ const STATION_DESC = {
   tsd:        { role: "University of Oslo secure storage.",
                 in:   "Package uploaded by Exports (upload link)" },
   cdrobot:    { role: "Burns study data on a CD.",
-                in:   "Package from Exports" },
+                in:   "ZIP from Exports via NoAssign (sendTo.php)" },
   download:   { role: "ZIP to the user's computer.",
                 in:   "ZIP from Exports",
                 action: "Click Download in Exports" },
