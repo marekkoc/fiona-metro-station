@@ -1,7 +1,7 @@
 # Fiona Metro-Style Simulation - VISION
 
 Created: 2026-11-27
-Updated: 2026-11-27
+Updated: 2026-11-30
 
 1. Purpose: Simulation provides users comprehensive understanding how Fiona works, including data flow among Fiona's modules after sending data to Fiona. Simulation covers all Fiona's components including: REDCap, Clinical PACS, Research PACS, MRI/CT Scanners, TSD, SAFE, HUNT, CD-Robot, External Archives (eg. USB drive)
 2. Audience: All Fiona users
@@ -20,3 +20,4 @@ Updated: 2026-11-27
    - REDCap: every message sent to or received from REDCap is shown on
      the board, like log entries.
    - Clicking a station shows its description.
+   - Toggles on the map show or hide layers: REDCap, station description, legend.
