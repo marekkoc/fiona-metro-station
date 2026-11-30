@@ -24,6 +24,9 @@
 // Updated: 2026-11-30 - Download: the vehicle waits at Download until the user clicks; user stops: dy, startLog
 // Updated: 2026-11-30 - morphs: vehicle changes shape at a station (Exports: ZIP parcel; NoAssign sendTo.php: unzipped)
 // Updated: 2026-11-30 - user stops with "after": progress ring after the click (Download to the computer)
+// Updated: 2026-11-30 - Email: 7z parcel, two separate emails (link, password); delay stops: events
+// Updated: 2026-11-30 - icons other than the log icon (emails, download) fly to the right, out of Fiona
+// Updated: 2026-11-30 - icon caption (e.g. "link", "password" over the email icons)
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -85,6 +88,9 @@ const SHAPES = {
   zip: { half: 17, text: "ZIP", draw(g, color) {                                   // ZIP parcel (after Exports)
     el("rect", { x: -17, y: -9, width: 34, height: 18, rx: 2, fill: color, ...OUTLINE }, g);
     el("line", { x1: -15, y1: -6, x2: 15, y2: -6, stroke: "#212529", "stroke-width": 2, "stroke-dasharray": "2 2" }, g);  // zipper
+  }},
+  sevenz: { half: 17, text: "7z", draw(g, color) {                                 // encrypted 7z parcel (Email)
+    SHAPES.zip.draw(g, color);
   }},
   small: { half: 9, draw(g, color) {
     el("rect", { x: -9, y: -6, width: 18, height: 12, rx: 4, fill: color, ...OUTLINE }, g);
@@ -251,12 +257,13 @@ const LOG_ROWS = 200;                // older entries are removed (the board scr
 const logBody = document.getElementById("log");
 const flashLayer = el("g", { class: "flashes" }, svg);
 
-function logEntry(station, text, number, color, iconText = "📄") {
+function logEntry(station, text, number, color, iconText = "📄", caption = "") {
   const s = byId[station];
 
-  // icon at the station, disappears after the animation
-  const icon = el("text", { x: s.x + 16, y: s.y - 14, class: "flash flash-" + station }, flashLayer);
-  icon.textContent = iconText;
+  // icon at the station (with an optional caption over it), disappears after the animation
+  const icon = el("g", { class: "flash flash-" + station + (iconText === "📄" ? "" : " fly-right") }, flashLayer);
+  el("text", { x: s.x + 16, y: s.y - 14 }, icon).textContent = iconText;
+  if (caption) el("text", { x: s.x + 29, y: s.y - 40, class: "flash-caption", "text-anchor": "middle" }, icon).textContent = caption;
   setTimeout(() => icon.remove(), 3000);   // same time as the CSS animation
 
   // row on the board
@@ -361,6 +368,11 @@ function processNext(station) {
   q.busy = true;
   const veh = q.list[0];
   if (q.stop.startLog) logEntry(station, q.stop.startLog, veh.number, veh.color);
+  // events: [seconds, text, icon] - log entries while the ring fills up (e.g. two emails)
+  const gen = generation;
+  for (const [sec, text, icon, caption] of q.stop.events || []) {
+    setTimeout(() => { if (gen === generation) logEntry(station, text, veh.number, veh.color, icon, caption); }, sec * 1000);
+  }
 
   runRing(station, q, veh.color, q.stop.delay, () => {
     q.busy = false;
@@ -414,6 +426,10 @@ const DOWNLOAD = { station: "download", label: "Download", dy: 40, startLog: "ZI
 // Exports packs the study into a ZIP; NoAssign sendTo.php unzips it again (cPACS, CD Robot)
 const ZIPPED   = { exports: "zip" };
 const UNZIPPED = { exports: "zip", noassign: "car" };
+// Email (createZipFileCmd.php:836-933): two separate emails, first the link (valid 7 days), then the password
+const EMAIL = { station: "email", delay: 3, startLog: "sending two emails",
+                events: [[0.5, "email 1 sent: link to the encrypted archive (valid 7 days)", "✉️", "link"],
+                         [2.5, "email 2 sent: password", "✉️", "password"]] };
 const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rPACS + packaging started" };
 
 // Sources: each has a button left of the station (dy = move it up/down). Buttons pulse until the first click.
@@ -462,8 +478,8 @@ const SOURCES = [
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   { station: "exports", label: "▶ Email", width: 100, dx: 150, dy: -114,
-    route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE], morphs: ZIPPED,
-    logs: { ...EXPORT_LOGS, email: "encrypted 7z created, link and password sent in two emails" } },
+    route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { exports: "sevenz" },
+    logs: { ...EXPORT_LOGS, exports: "pseudonymized, packaged (ZIP), hospital addresses checked, encrypted (7z with password)" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
   { station: "exports", label: "▶ cPACS", width: 100, dx: -56, dy: -30,   // under the "Exports" name
     route: [...toExports, ...exportSegs[3].slice(1), ...exportToCpacs], stops: [EXPORT_QUEUE], noRedcap: ["noassign"], morphs: UNZIPPED,

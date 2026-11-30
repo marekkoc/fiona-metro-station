@@ -50,6 +50,15 @@
       45%  { opacity: 1; transform: translateY(35px) scale(1); }
       100% { opacity: 0; transform: translateY(110px) scale(0.6); }
     }
+    /* other icons (emails, download to the computer) fly to the right, out of Fiona */
+    .flash.fly-right { animation-name: flyright; }
+    .flash .flash-caption { font-size: 13px; font-weight: 700; fill: #212529; }
+    @keyframes flyright {
+      0%   { opacity: 0; transform: translateX(0) scale(1); }
+      5%   { opacity: 1; transform: translateX(0) scale(1.1); }
+      45%  { opacity: 1; transform: translateX(45px) scale(1); }
+      100% { opacity: 0; transform: translateX(130px) scale(0.6); }
+    }
     #board { max-width: 1400px; margin-top: 12px; background: #1b1f23; color: #ffd43b; border-radius: 8px; padding: 10px 14px; font-family: ui-monospace, monospace; }
     #board h2 { font-size: 1rem; margin: 0 0 6px; color: #fff; display: flex; align-items: center; gap: 8px; }
     #reset { margin-left: auto; font: inherit; font-weight: 700; padding: 3px 12px; border: 2px solid #ffd43b; border-radius: 6px; background: #212529; color: #fff; cursor: pointer; }
