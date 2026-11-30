@@ -13,6 +13,8 @@
 // Updated: 2026-11-27 - REDCap messages on the log board
 // Updated: 2026-11-27 - REDCap envelopes on the REDCap line
 // Updated: 2026-11-27 - Exports queue with delay
+// Updated: 2026-11-30 - three MRI scanners, each with its own Send button
+// Updated: 2026-11-30 - CT and PET/CT scanner; log board shows the station's "board" name
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -68,8 +70,12 @@ const SHAPES = {
 };
 
 // Vehicle colours: each source has its own colour in 6 shades (light -> dark), used in turn
+const YELLOW = ["#fff3bf", "#ffe066", "#ffd43b", "#fcc419", "#f59f00", "#e67700"];
 const SOURCE_COLORS = {
-  scanners:  ["#fff3bf", "#ffe066", "#ffd43b", "#fcc419", "#f59f00", "#e67700"],   // yellow
+  scanners:  YELLOW,                                                              // Scanners and the three scanners
+  skyra:     YELLOW,
+  force:     YELLOW,
+  quadra:    YELLOW,
   yourfiles: ["#ffdeeb", "#faa2c1", "#f783ac", "#f06595", "#d6336c", "#a61e4d"],   // pink
   migrate:   ["#d0ebff", "#a5d8ff", "#74c0fc", "#4dabf7", "#339af0", "#1c7ed6"],   // blue
   noassign:  ["#c3fae8", "#96f2d7", "#63e6be", "#38d9a9", "#20c997", "#12b886"],   // teal
@@ -225,7 +231,8 @@ function logEntry(station, text, number, color) {
   tr.className = "row-" + station;                          // e.g. row-redcap (can be hidden)
   tr.innerHTML = `<td>${time}</td>
     <td><span class="exam" style="background:${color};color:${textColor(color)}">#${number}</span></td>
-    <td>${s.name}</td><td>Exam #${number} ${text}</td>`;
+    <td class="module"></td><td>Exam #${number} ${text}</td>`;
+  tr.querySelector(".module").textContent = s.board || s.name;   // textContent: "<Prisma>" is text, not HTML
   logBody.prepend(tr);
   while (logBody.rows.length > LOG_ROWS) logBody.lastElementChild.remove();
 }
@@ -339,13 +346,17 @@ const EXPORT_LOGS = { rpacs: "selected for export", exports: "pseudonymized and 
 const fromQuarantine = importLine.segments[0].slice(importLine.segments[0].indexOf("quarantine") + 1);
 const fromAssign     = importLine.segments[0].slice(importLine.segments[0].indexOf("assign") + 1);
 const ASSIGN = { station: "assign", label: "Assign" };
+// scanner -> Scanners -> Import line
+const fromScanner = id => [...importLine.segments.find(seg => seg[0] === id), ...importLine.segments[0].slice(1)];
 const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rPACS + packaging started" };
 
 // Sources: each has a button left of the station (dy = move it up/down). Buttons pulse until the first click.
 const SOURCES = [
-  // Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
-  { station: "scanners", label: "▶ Send", width: 90,
-    route: importLine.segments[0], stops: [ASSIGN] },
+  // Scanner -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
+  // width 110: the scanner name is drawn over the button (label "overbutton")
+  { station: "skyra", label: "▶ Send", width: 110, route: fromScanner("skyra"), stops: [ASSIGN] },
+  { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN] },
+  { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN] },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Import line
   { station: "migrate", label: "▶ Request", width: 100,
     route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN] },

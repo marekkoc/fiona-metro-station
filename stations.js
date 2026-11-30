@@ -3,6 +3,9 @@
 // Updated: 2026-11-27 - layout: Clinical PACS and Research PACS on top, closer to the centre,
 //          REDCap on the bottom edge of the Fiona zone, Export -> Clinical PACS goes over the top
 // Updated: 2026-11-30 - STATION_DESC: station descriptions shown on click
+// Updated: 2026-11-30 - three MRI scanners (Haukeland, Bergen) connected to Scanners
+// Updated: 2026-11-30 - one CT and one PET/CT scanner; "board" = name on the log board
+// Updated: 2026-11-30 - only three scanners (MRI, CT, PET), name over the Send button
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -23,7 +26,14 @@ const STATIONS = [
   { id: "rpacs",      name: "Research PACS",     type: "external", big: true, x: 900, y: 60,
     log: "stored in Research PACS" },
   // outside, left (sources)
-  { id: "scanners",   name: "Scanners (MRI/CT)", type: "external", x: 100,  y: 480, label: "above" },
+  { id: "scanners",   name: "Scanners",          type: "external", x: 100,  y: 480, label: "belowright" },
+  // Scanners at Haukeland (Bergen), names from DICOM headers (StationName HBEHUS..., ManufacturerModelName)
+  { id: "skyra",      name: "MRI <Skyra>",         type: "external", x: 40, y: 420, label: "overbutton",
+    board: "MRI Scanner <Skyra>", log: "sent to Fiona (C-STORE)" },
+  { id: "force",      name: "CT <SOMATOM Force>",  type: "external", x: 40, y: 480, label: "overbutton",
+    board: "CT Scanner <SOMATOM Force>", log: "sent to Fiona (C-STORE)" },
+  { id: "quadra",     name: "PET <Vision Quadra>", type: "external", x: 40, y: 540, label: "overbutton",
+    board: "PET/CT Scanner <Vision Quadra>", log: "sent to Fiona (C-STORE)" },
   { id: "yourfiles",  name: "Your files",        type: "external", x: 100,  y: 660, label: "belowright" },
   // inside Fiona
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",   x: 370,  y: 322, label: "overbutton",
@@ -60,6 +70,9 @@ const LINES = [
   { id: "import", name: "Import line", color: "#2e7d32", segments: [
       ["scanners", [280, 480], "quarantine", "assign", "anonym", [780, 340], [900, 220], [900, 60], "rpacs"],
       ["cpacs", [420, 60], "quarantine"],
+      ["skyra", [70, 420], [70, 480], "scanners"],                             // scanners -> Scanners
+      ["force", "scanners"],
+      ["quadra", [70, 540], [70, 480], "scanners"],
   ]},
   { id: "migrate", name: "Migrate line (continues on Import line)", color: "#1565c0", segments: [
       ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],
@@ -110,8 +123,15 @@ const STATION_DESC = {
   rpacs:      { role: "Research image archive; data visible to project users.",
                 in:   "Anonymized studies (Import line); WSI, PDF/JPG (Attach); copies (Duplicate)",
                 out:  "Studies for Exports and Duplicate" },
-  scanners:   { role: "MRI/CT scanners in the hospital.",
-                out:  "DICOM studies sent to Fiona quarantine" },
+  scanners:   { role: "Scanners at Haukeland University Hospital (Bergen): one MRI, one CT, one PET/CT shown.",
+                in:   "Studies from Skyra (MRI), SOMATOM Force (CT), Biograph Vision Quadra (PET/CT)",
+                out:  "DICOM studies sent to Fiona quarantine (C-STORE)" },
+  skyra:      { role: "Siemens MAGNETOM Skyra MRI scanner, Haukeland (Bergen).",
+                out:  "DICOM studies to Fiona (C-STORE)" },
+  force:      { role: "Siemens SOMATOM Force CT scanner, Haukeland (Bergen).",
+                out:  "DICOM studies to Fiona (C-STORE)" },
+  quadra:     { role: "Siemens Biograph Vision Quadra PET/CT scanner, Haukeland (Bergen).",
+                out:  "DICOM studies to Fiona (C-STORE)" },
   yourfiles:  { role: "Files on the user's computer.",
                 out:  "DICOM zip, WSI, PDF/JPG uploaded via Attach" },
   noassign:   { role: "Forwards a study from quarantine to Clinical PACS without a project.",
