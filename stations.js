@@ -10,6 +10,9 @@
 // Updated: 2026-11-30 - Download and Email as two stations (createZipFileCmd.php: email = encrypted 7z + two emails)
 // Updated: 2026-11-30 - Download and Email lines go down from Exports first (room for the buttons over the lines)
 // Updated: 2026-11-30 - NoAssign, Quarantine, Assign, Anonymization 15 px to the right (and their lines)
+// Updated: 2026-11-30 - Your files: three sources (DICOM, WSI, PDF/JPG) joined like the scanners
+// Updated: 2026-11-30 - Your files branch and Attach 30 px lower
+// Updated: 2026-11-30 - Scanners 20 px higher (y=460); NoAssign REDCap branch 20 px higher (stays above the Import line)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -30,15 +33,19 @@ const STATIONS = [
   { id: "rpacs",      name: "Research PACS",     type: "external", big: true, x: 900, y: 60,
     log: "stored in Research PACS" },
   // outside, left (sources)
-  { id: "scanners",   name: "Scanners",          type: "external", x: 100,  y: 480, label: "belowright" },
+  { id: "scanners",   name: "Scanners",          type: "external", x: 100,  y: 460, label: "belowright" },
   // Scanners at Haukeland (Bergen), names from DICOM headers (StationName HBEHUS..., ManufacturerModelName)
-  { id: "skyra",      name: "MRI <Skyra>",         type: "external", x: 40, y: 420, label: "overbutton",
+  { id: "skyra",      name: "MRI",                 type: "external", x: 40, y: 400, label: "overbutton",
     board: "MRI Scanner <Skyra>", log: "sent to Fiona (C-STORE)" },
-  { id: "force",      name: "CT <SOMATOM Force>",  type: "external", x: 40, y: 480, label: "overbutton",
+  { id: "force",      name: "CT",                  type: "external", x: 40, y: 460, label: "overbutton",
     board: "CT Scanner <SOMATOM Force>", log: "sent to Fiona (C-STORE)" },
-  { id: "quadra",     name: "PET <Vision Quadra>", type: "external", x: 40, y: 540, label: "overbutton",
+  { id: "quadra",     name: "PET",                 type: "external", x: 40, y: 520, label: "overbutton",
     board: "PET/CT Scanner <Vision Quadra>", log: "sent to Fiona (C-STORE)" },
-  { id: "yourfiles",  name: "Your files",        type: "external", x: 100,  y: 660, label: "belowright" },
+  { id: "yourfiles",  name: "Your files",        type: "external", x: 100,  y: 690, label: "belowright" },
+  // kinds of files uploaded via Attach
+  { id: "dicom",      name: "DICOM",             type: "external", x: 40, y: 630, label: "overbutton" },
+  { id: "wsi",        name: "WSI",               type: "external", x: 40, y: 690, label: "overbutton" },
+  { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 40, y: 750, label: "overbutton" },
   // inside Fiona
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",   x: 385,  y: 322, label: "overbuttonlow",
     redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
@@ -54,7 +61,7 @@ const STATIONS = [
     log: "anonymized: tags removed, UIDs replaced" },
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
-  { id: "attach",     name: "Attach",            type: "module", line: "attach",   x: 300,  y: 660, label: "belowright",
+  { id: "attach",     name: "Attach",            type: "module", line: "attach",   x: 300,  y: 690, label: "belowright",
     redcap: "Attach <-> REDCap: project and study records read, saved" },
   { id: "exports",    name: "Exports",           type: "module", line: "export",   x: 1000, y: 520, label: "abovelefthigh",
     redcap: "Exports <-> REDCap: project and participant IDs read" },
@@ -73,18 +80,21 @@ const STATIONS = [
 // twoWay: true = data goes both ways, no direction arrows
 const LINES = [
   { id: "import", name: "Import line", color: "#2e7d32", segments: [
-      ["scanners", [295, 480], "quarantine", "assign", "anonym", [780, 340], [900, 220], [900, 60], "rpacs"],
+      ["scanners", [315, 460], "quarantine", "assign", "anonym", [780, 340], [900, 220], [900, 60], "rpacs"],
       ["cpacs", [435, 60], "quarantine"],
-      ["skyra", [70, 420], [70, 480], "scanners"],                             // scanners -> Scanners
+      ["skyra", [70, 400], [70, 460], "scanners"],                             // scanners -> Scanners
       ["force", "scanners"],
-      ["quadra", [70, 540], [70, 480], "scanners"],
+      ["quadra", [70, 520], [70, 460], "scanners"],
   ]},
   { id: "migrate", name: "Migrate line (continues on Import line)", color: "#1565c0", segments: [
       ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
-      ["yourfiles", "attach", [405, 555], [405, 510], "assign"],                // DICOM
-      ["attach", [600, 660], [940, 320], [940, 60], "rpacs"],                              // WSI, PDF/JPG
+      ["yourfiles", "attach", [405, 585], [405, 510], "assign"],                // DICOM
+      ["attach", [600, 690], [940, 350], [940, 60], "rpacs"],                              // WSI, PDF/JPG
+      ["dicom", [70, 630], [70, 690], "yourfiles"],                            // kinds of files -> Your files
+      ["wsi", "yourfiles"],
+      ["pdfjpg", [70, 750], [70, 690], "yourfiles"],
   ]},
   { id: "export", name: "Export line", color: "#ef6c00", segments: [
       ["rpacs", [1000, 60], "exports", "cdrobot"],
@@ -104,7 +114,7 @@ const LINES = [
       ["assign", [575, 710], "redcap", [890, 520], "exports"],
       ["migrate", [240, 780], "redcap"],                  // left trunk
       ["attach", [300, 780]],                             // joins the left trunk
-      ["noassign", [385, 334], [289, 430], [240, 430]],               // parallel to the Import line, joins the left trunk
+      ["noassign", [385, 334], [309, 410], [240, 410]],               // parallel to the Import line, joins the left trunk
       ["duplicate", [820, 590]],                          // joins the Exports branch
   ]},
 ];
@@ -116,7 +126,7 @@ const REDCAP_ROUTES = {
   duplicate: ["duplicate", [820, 590], "redcap"],
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
-  noassign:  ["noassign", [385, 334], [289, 430], [240, 430], [240, 780], "redcap"],
+  noassign:  ["noassign", [385, 334], [309, 410], [240, 410], [240, 780], "redcap"],
 };
 
 // Station descriptions, shown in the panel under the map when a station is clicked.
@@ -140,6 +150,12 @@ const STATION_DESC = {
                 out:  "DICOM studies to Fiona (C-STORE)" },
   yourfiles:  { role: "Files on the user's computer.",
                 out:  "DICOM zip, WSI, PDF/JPG uploaded via Attach" },
+  dicom:      { role: "DICOM files (zip) on the user's computer.",
+                out:  "Uploaded via Attach, then Assign" },
+  wsi:        { role: "Whole-slide images (pathology) on the user's computer.",
+                out:  "Uploaded via Attach to Research PACS" },
+  pdfjpg:     { role: "PDF or JPG document on the user's computer.",
+                out:  "Uploaded via Attach, added to an existing study in Research PACS" },
   noassign:   { role: "Forwards a study from quarantine to Clinical PACS without a project.",
                 in:   "Study waiting in quarantine; ZIP from Exports (sendTo.php)",
                 out:  "Pseudonymized study (birth date 19000101) to Clinical PACS",

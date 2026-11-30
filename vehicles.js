@@ -18,6 +18,8 @@
 // Updated: 2026-11-30 - Exports -> cPACS via NoAssign; noRedcap = stations without a REDCap message on this route
 // Updated: 2026-11-30 - Exports: separate Download and Email buttons
 // Updated: 2026-11-30 - Exports buttons over their lines
+// Updated: 2026-11-30 - vehicle shapes by modality: MRI car, CT van, PET car with trailer (PET + CT)
+// Updated: 2026-11-30 - Your files: DICOM, WSI, PDF/JPG as three sources with their own Upload buttons
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -66,6 +68,16 @@ const SHAPES = {
     el("rect", { x: 13, y: -9, width: 16, height: 18, rx: 3, fill: color, ...OUTLINE }, g);   // cab
     el("rect", { x: 21, y: -6, width: 5, height: 12, rx: 1, fill: "#fff" }, g);              // windscreen
   }},
+  van: { half: 19, draw(g, color) {                                                 // CT: longer than a car
+    el("rect", { x: -19, y: -8, width: 38, height: 16, rx: 3, fill: color, ...OUTLINE }, g);
+    el("rect", { x: 12, y: -6, width: 5, height: 12, rx: 1, fill: "#fff" }, g);     // windscreen
+  }},
+  trailer: { half: 30, draw(g, color) {                                             // PET/CT: car (PET) + trailer (CT)
+    el("line", { x1: -14, y1: 0, x2: -10, y2: 0, stroke: "#212529", "stroke-width": 2 }, g);   // hitch
+    el("rect", { x: -30, y: -6, width: 16, height: 12, rx: 2, fill: color, ...OUTLINE }, g);  // trailer
+    el("rect", { x: -10, y: -7, width: 28, height: 14, rx: 4, fill: color, ...OUTLINE }, g);  // car
+    el("rect", { x: 10, y: -5, width: 5, height: 10, rx: 1, fill: "#fff" }, g);              // windscreen
+  }},
   small: { half: 9, draw(g, color) {
     el("rect", { x: -9, y: -6, width: 18, height: 12, rx: 4, fill: color, ...OUTLINE }, g);
     el("rect", { x: 3, y: -4, width: 4, height: 8, rx: 1, fill: "#fff" }, g);       // windscreen
@@ -73,13 +85,17 @@ const SHAPES = {
 };
 
 // Vehicle colours: each source has its own colour in 6 shades (light -> dark), used in turn
+const PINK   = ["#ffdeeb", "#faa2c1", "#f783ac", "#f06595", "#d6336c", "#a61e4d"];
 const YELLOW = ["#fff3bf", "#ffe066", "#ffd43b", "#fcc419", "#f59f00", "#e67700"];
 const SOURCE_COLORS = {
   scanners:  YELLOW,                                                              // Scanners and the three scanners
   skyra:     YELLOW,
   force:     YELLOW,
   quadra:    YELLOW,
-  yourfiles: ["#ffdeeb", "#faa2c1", "#f783ac", "#f06595", "#d6336c", "#a61e4d"],   // pink
+  yourfiles: PINK,                                                                // Your files and the three kinds of files
+  dicom:     PINK,
+  wsi:       PINK,
+  pdfjpg:    PINK,
   migrate:   ["#d0ebff", "#a5d8ff", "#74c0fc", "#4dabf7", "#339af0", "#1c7ed6"],   // blue
   noassign:  ["#c3fae8", "#96f2d7", "#63e6be", "#38d9a9", "#20c997", "#12b886"],   // teal
   duplicate: ["#ffe3e3", "#ffc9c9", "#ffa8a8", "#ff8787", "#fa5252", "#e03131"],   // red
@@ -352,6 +368,8 @@ const fromAssign     = importLine.segments[0].slice(importLine.segments[0].index
 const afterNoAssign  = noassignLine.segments[0].slice(noassignLine.segments[0].indexOf("noassign") + 1);   // NoAssign -> cPACS
 const ASSIGN = { station: "assign", label: "Assign" };
 // scanner -> Scanners -> Import line
+// kind of file -> Your files -> rest of the route (rest starts at "yourfiles")
+const fromFile = (id, rest) => [...attachLine.segments.find(seg => seg[0] === id), ...rest.slice(1)];
 const fromScanner = id => [...importLine.segments.find(seg => seg[0] === id), ...importLine.segments[0].slice(1)];
 const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rPACS + packaging started" };
 
@@ -360,20 +378,21 @@ const SOURCES = [
   // Scanner -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
   // width 110: the scanner name is drawn over the button (label "overbutton")
   { station: "skyra", label: "▶ Send", width: 110, route: fromScanner("skyra"), stops: [ASSIGN] },
-  { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN] },
-  { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN] },
+  { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN], shape: "van" },
+  { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN], shape: "trailer" },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Import line
   { station: "migrate", label: "▶ Request", width: 100, dx: 75, dy: 0,      // under the "Migrate" label
     route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN] },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
-  { station: "yourfiles", label: "▶ DICOM", width: 100, dy: -40,
-    route: [...attachLine.segments[0], ...fromAssign], stops: [ASSIGN],
+  // width 110: the name is drawn over the button (label "overbutton")
+  { station: "dicom", label: "▶ Upload", width: 110,
+    route: fromFile("dicom", [...attachLine.segments[0], ...fromAssign]), stops: [ASSIGN],
     logs: { attach: "DICOM zip uploaded, new study created" } },
-  { station: "yourfiles", label: "▶ WSI", width: 100, dy: 0,
-    route: ["yourfiles", ...attachLine.segments[1]], stops: [], shape: "truck",
+  { station: "wsi", label: "▶ Upload", width: 110,
+    route: fromFile("wsi", ["yourfiles", ...attachLine.segments[1]]), stops: [], shape: "truck",
     logs: { attach: "WSI (pathology) imported, new study created" } },
-  { station: "yourfiles", label: "▶ PDF/JPG", width: 100, dy: 40,
-    route: ["yourfiles", ...attachLine.segments[1]], stops: [{ station: "attach", label: "Log in" }], shape: "small",
+  { station: "pdfjpg", label: "▶ Upload", width: 110,
+    route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in" }], shape: "small",
     logs: { attach: "PDF/JPG converted to DICOM", rpacs: "added to existing study as new series" } },
   // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project
   { station: "noassign", label: "▶ NoAssign", width: 100, dx: -72, dy: 12,   // lowered, under its label
