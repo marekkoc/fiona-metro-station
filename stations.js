@@ -207,7 +207,7 @@ const STATION_DESC = {
                 in:   "Files from the user's computer",
                 out:  "DICOM -> Assign; WSI, PDF/JPG -> Research PACS",
                 action: "Choose files and upload (PDF/JPG: log in first)" },
-  exports:    { role: "Pseudonymizes and packages data from Research PACS.",
+  exports:    { role: "Pseudonymizes and packages data from Research PACS. Formats: DICOM (Research PACS format) or NIfTI; project variants (RAM-MS, Transpara, Siemens spectroscopy) are DICOM.",
                 in:   "Studies from Research PACS",
                 out:  "TSD, Download, Email; Clinical PACS and CD Robot via NoAssign",
                 action: "Select studies and the target" },

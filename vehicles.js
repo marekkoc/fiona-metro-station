@@ -45,6 +45,8 @@
 // Updated: 2026-11-30 - blinking rays around the "Request" button (buttonRays)
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
+// Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
+// Updated: 2026-11-30 - stop texts come from the vehicle's own stop (veh.stop), so the format shows at TSD and Download
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -106,6 +108,9 @@ const SHAPES = {
   zip: { half: 17, text: "ZIP", draw(g, color) {                                   // ZIP parcel (after Exports)
     el("rect", { x: -17, y: -9, width: 34, height: 18, rx: 2, fill: color, ...OUTLINE }, g);
     el("line", { x1: -15, y1: -6, x2: 15, y2: -6, stroke: "#212529", "stroke-width": 2, "stroke-dasharray": "2 2" }, g);  // zipper
+  }},
+  nifti: { half: 17, text: "NIfTI", draw(g, color) {                               // NIfTI parcel (Exports, NIFTI.zip)
+    SHAPES.zip.draw(g, color);
   }},
   sevenz: { half: 17, text: "7z", draw(g, color) {                                 // encrypted 7z parcel (Email)
     SHAPES.zip.draw(g, color);
@@ -412,14 +417,14 @@ function updateQueue(station) {
     }
     q.button = actionButton(sx + (q.stop.dx ?? 0), sy + (q.stop.dy ?? -62), q.stop.label, () => {
       removeButtons();
-      const st = q.stop, veh = q.list[0];
+      const veh = q.list[0], st = veh.stop;                  // the vehicle's own stop (texts may depend on the format)
       if (!st.after) { releaseFirst(station); return; }
       // after the click: progress ring for "after" seconds, then a log entry with its own icon, then the vehicle goes on
       q.busy = true;
       updateQueue(station);                                         // stop blinking
       if (st.afterStartLog) logEntry(station, st.afterStartLog, veh.number, veh.color);
       runRing(station, q, veh.color, st.after, () => {
-        if (st.afterLog) logEntry(station, st.afterLog, veh.number, veh.color, st.afterIcon);
+        if (st.afterLog) logEntry(station, st.afterLog, veh.number, veh.color, st.afterIcon, st.afterCaption);
         q.busy = false;
         releaseFirst(station);
       });
@@ -435,12 +440,12 @@ function processNext(station) {
   const q = queues[station];
   if (q.busy || !q.list.length) return;
   q.busy = true;
-  const veh = q.list[0];
-  if (q.stop.startLog) logEntry(station, q.stop.startLog, veh.number, veh.color);
+  const veh = q.list[0], st = veh.stop;                      // the vehicle's own stop (texts may depend on the format)
+  if (st.startLog) logEntry(station, st.startLog, veh.number, veh.color);
   // events: [seconds, text, icon, caption] - log entries during or after the ring (seconds from the ring start)
   const gen = generation;
   // icon "redcap:<station>": an envelope from that station to REDCap and back (e.g. TSD: Exports createZipFileCmd.php)
-  for (const [sec, text, icon, caption] of q.stop.events || []) {
+  for (const [sec, text, icon, caption] of st.events || []) {
     setTimeout(() => {
       if (gen !== generation) return;
       if (icon && icon.startsWith("redcap:")) sendEnvelope(icon.slice(7), text, veh.number, veh.color, caption);
@@ -449,9 +454,9 @@ function processNext(station) {
   }
 
   // the vehicle goes on after the ring and after the last event
-  const lastEvent = Math.max(0, ...(q.stop.events || []).map(e => e[0]));
-  const extra = Math.max(0, lastEvent + 0.3 - q.stop.delay);
-  runRing(station, q, veh.color, q.stop.delay, () => {
+  const lastEvent = Math.max(0, ...(st.events || []).map(e => e[0]));
+  const extra = Math.max(0, lastEvent + 0.3 - st.delay);
+  runRing(station, q, veh.color, st.delay, () => {
     setTimeout(() => {
       if (gen !== generation) return;                        // Reset
       q.busy = false;
@@ -580,17 +585,17 @@ const SOURCES = [
             duplicate: "copied, PatientID replaced" } },
   // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
   // Each button is over its line (dx, dy = position of the button relative to Exports)
-  { station: "exports", label: "▶ TSD", width: 100, dx: 150, dy: -34,
+  { station: "exports", label: "▶ TSD", formats: true, width: 100, dx: 150, dy: -34,
     route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE, TSD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
   { station: "exports", label: "▶ CD Robot", width: 100, dx: 150, dy: -234,
     route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE, CDROBOT], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101" } },
-  { station: "exports", label: "▶ Download", width: 100, dx: 150, dy: 46,
+  { station: "exports", label: "▶ Download", formats: true, width: 100, dx: 150, dy: 46,
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
-  { station: "exports", label: "▶ Email", width: 100, dx: 150, dy: -114,
+  { station: "exports", label: "▶ Email", formats: true, width: 100, dx: 150, dy: -114,
     route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { rpacs: "mask", exports: "sevenz" },
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, packaged (ZIP), hospital addresses checked, encrypted (7z with password)" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
@@ -605,7 +610,7 @@ const SOURCES = [
 // Legend: vehicles (drawn with SHAPES, grey) and icons
 const LEGEND_VEHICLES = [
   ["car", "MRI study, DICOM files"], ["van", "CT study"], ["trailer", "PET/CT study (PET + CT)"],
-  ["truck", "WSI (pathology)"], ["small", "PDF/JPG"], ["zip", "ZIP (Exports)"], ["sevenz", "encrypted 7z (Email)"],
+  ["truck", "WSI (pathology)"], ["small", "PDF/JPG"], ["zip", "ZIP (Exports)"], ["nifti", "NIfTI (Exports)"], ["sevenz", "encrypted 7z (Email)"],
   ["car", "anonymized (Research PACS)", true],
 ];
 const LEGEND_ICONS = [["📄", "log entry"], ["✉️", "email"], ["💻", "download to the computer"], ["📤", "upload (TSD)"], ["💿", "CD burned"]];
@@ -749,10 +754,54 @@ function resetCouplingList() {
   if (requestRays) { requestRays.remove(); requestRays = null; }
 }
 
+// Exports formats (Exports/index.php:170-175, php/createZipFileCmd.php:657): DICOM (PURE, Research PACS format) or NIfTI
+// (converted after anonymization). Project variants RAM-MS, Transpara, Spectroscopy are DICOM too (station description).
+// Clinical PACS and CD Robot get DICOM only (NoAssign unzips and sends DICOM files), so they have no menu.
+let formatMenu = null;                                       // { g, src, timer }
+function closeFormatMenu() {
+  if (!formatMenu) return;
+  clearTimeout(formatMenu.timer);
+  formatMenu.g.remove();
+  formatMenu = null;
+}
+function smallButton(parent, x, y, label, onClick, width = 60) {   // low button (menu item)
+  const g = el("g", { class: "action small", transform: `translate(${x} ${y})` }, parent);
+  el("rect", { x: -width / 2, y: -10, width: width, height: 20, rx: 4 }, g);
+  el("text", { x: 0, y: 4, "text-anchor": "middle" }, g).textContent = label;
+  g.addEventListener("click", onClick);
+}
+function toggleFormatMenu(src, bx, by) {
+  const same = formatMenu && formatMenu.src === src;
+  closeFormatMenu();
+  if (same) return;                                          // second click on the same button: menu closed
+  const g = el("g", { class: "format-menu" }, actionsLayer);
+  ["DICOM", "NIfTI"].forEach((fmt, i) => {
+    smallButton(g, bx + src.width / 2 + 38 + i * 66, by, fmt, () => { closeFormatMenu(); sendWithFormat(src, fmt); });
+  });
+  formatMenu = { g: g, src: src, timer: setTimeout(closeFormatMenu, 5000) };   // closes itself after 5 s
+}
+// the format in the texts of the stops: "ZIP" -> "NIfTI ZIP" / "DICOM ZIP", icon captions "ZIP" -> the format
+function formatStop(stop, fmt) {
+  const r = t => t && t.replace(/\bZIP\b/, `${fmt} ZIP`);
+  return { ...stop, afterLog: r(stop.afterLog), afterCaption: stop.afterLog ? fmt : undefined,
+           events: stop.events && stop.events.map(([sec, text, icon, cap]) => [sec, r(text), icon, cap === "ZIP" ? fmt : cap]) };
+}
+function sendWithFormat(src, fmt) {
+  let logs = src.logs, morphs = src.morphs;
+  const stops = src.stops.map(st => formatStop(st, fmt));
+  if (fmt === "NIfTI") {
+    logs = { ...logs, exports: logs.exports.replace("pseudonymized", "pseudonymized, converted to NIfTI") };
+    if (morphs.exports === "zip") morphs = { ...morphs, exports: "nifti" };
+  }
+  sendVehicle(src.route, src.station, stops, logs, src.shape, src.noRedcap, morphs);
+}
+
 const sendButtons = SOURCES.map(src => {
   const [x, y] = point(src.station);
   const bx = src.dx !== undefined ? x + src.dx : x - 22 - src.width / 2;      // default: left of the station
-  const btn = actionButton(bx, y + (src.dy || 0), src.label, () => {
+  const by = y + (src.dy || 0);
+  const btn = actionButton(bx, by, src.label, () => {
+    if (src.formats) { btn.classList.remove("pulse"); toggleFormatMenu(src, bx, by); return; }   // Exports: choose the format
     if (src.coupling && !couplingLoaded) { uploadCouplingList(btn); return; }   // Migrate: coupling list first
     btn.classList.remove("pulse");
     if (src.coupling) {                                       // after Request: the next run starts with a coupling list again
@@ -791,4 +840,5 @@ document.getElementById("reset").addEventListener("click", () => {
   envelopesLayer.replaceChildren();
   sendButtons.forEach(btn => btn.classList.add("pulse"));
   resetCouplingList();
+  closeFormatMenu();
 });
