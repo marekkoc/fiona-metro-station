@@ -30,6 +30,8 @@
 // Updated: 2026-11-30 - TSD: REDCap read, upload; event icon "redcap" = envelope from Exports
 // Updated: 2026-11-30 - CD Robot: burning CD (ring), CD icon at the end
 // Updated: 2026-11-30 - events may come after the ring; the vehicle waits for the last one (Email)
+// Updated: 2026-11-30 - NoAssign takes the first study waiting for Assign (same quarantine list in Fiona); veh.reroute()
+// Updated: 2026-11-30 - studies wait in Quarantine; its button "Assign" or NoAssign takes them; user stops: dx
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -141,11 +143,7 @@ function textColor(hex) {
 // noRedcap: stations that do not talk to REDCap on this route (e.g. NoAssign sendTo.php)
 // morphs: { station: shape } - the vehicle changes shape when it passes the station (e.g. Exports -> "zip")
 function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRedcap = [], morphs = {}) {
-  const path = routePath(points);
-  const total = path.getTotalLength();
-  const stopList = stops
-    .map(s => ({ ...s, at: Math.max(lengthAt(path, total, s.station) - STOP_GAP, 0) }))
-    .sort((a, b) => a.at - b.at);
+  let path, total, stopList, logList;                       // set by setRoute(), changed by veh.reroute()
 
   const shades = SOURCE_COLORS[source];
   sentFrom[source] = (sentFrom[source] || 0) + 1;
@@ -188,25 +186,47 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
     rot.setAttribute("transform", `rotate(${angle})`);
   }
 
-  // stations on this route that write a log entry when the vehicle passes
-  // logs[station] can be a list: one text for each pass (1st, 2nd, ...)
-  const logList = [];
-  const passes = {};
-  let from = 0;
-  for (const p of points) {
-    if (typeof p !== "string") continue;
-    passes[p] = (passes[p] || 0) + 1;
-    const custom = Array.isArray(logs[p]) ? logs[p][passes[p] - 1] : logs[p];
-    const text = custom || byId[p].log;
-    from = lengthAt(path, total, p, from);
-    if (text) logList.push({ station: p, text: text, at: from });
-  }
   const number = examNumber;
-
   // veh.mode: "drive" = on the road, "queue" = waiting in the queue at a stop
-  const veh = { g: v, path: path, color: color, number: examNumber, mode: "drive", stop: null, removed: false };
+  const veh = { g: v, path: null, points: points, color: color, number: examNumber, mode: "drive", stop: null, removed: false };
   allVehicles.add(veh);
   let driven = 0, last = null;
+
+  // route: invisible path, stops on it, and stations that write a log entry when the vehicle passes
+  // logs[station] can be a list: one text for each pass (1st, 2nd, ...)
+  function setRoute(pts, sts, lgs) {
+    if (path) path.remove();
+    path = routePath(pts);
+    total = path.getTotalLength();
+    veh.path = path;
+    driven = 0;
+    stopList = sts
+      .map(s => ({ ...s, at: Math.max(lengthAt(path, total, s.station) - STOP_GAP, 0) }))
+      .sort((a, b) => a.at - b.at);
+    logList = [];
+    const passes = {};
+    let from = 0;
+    for (const p of pts) {
+      if (typeof p !== "string") continue;
+      passes[p] = (passes[p] || 0) + 1;
+      const custom = Array.isArray(lgs[p]) ? lgs[p][passes[p] - 1] : lgs[p];
+      const text = custom || byId[p].log;
+      from = lengthAt(path, total, p, from);
+      if (text) logList.push({ station: p, text: text, at: from });
+    }
+  }
+  setRoute(points, stops, logs);
+
+  // new route from the current position (e.g. a study waiting for Assign is taken by NoAssign)
+  veh.reroute = (pts, lgs = {}, nr = []) => {
+    const here = path.getPointAtLength(driven);
+    setRoute([[here.x, here.y], ...pts], [], lgs);
+    noRedcap = nr;
+    veh.points = pts;
+    veh.mode = "drive";
+    veh.stop = null;
+    v.classList.remove("waiting");
+  };
 
   function step(time) {
     const dt = last === null ? 0 : (time - last) / 1000;   // seconds since the previous frame
@@ -282,6 +302,17 @@ function logEntry(station, text, number, color, iconText = "📄", caption = "")
   while (logBody.rows.length > LOG_ROWS) logBody.lastElementChild.remove();
 }
 
+// Note on the board without an examination (grey), e.g. "no study in quarantine"
+function boardNote(module, text) {
+  const tr = document.createElement("tr");
+  tr.style.color = "#adb5bd";
+  tr.innerHTML = `<td>${new Date().toLocaleTimeString("en-GB")}</td><td></td><td></td><td></td>`;
+  tr.cells[2].textContent = module;
+  tr.cells[3].textContent = text;
+  logBody.prepend(tr);
+  while (logBody.rows.length > LOG_ROWS) logBody.lastElementChild.remove();
+}
+
 // REDCap messages: envelope from the module to REDCap (request) and back (answer).
 // The log entry appears when the envelope reaches REDCap.
 const ENVELOPE_SPEED = 480;                                  // pixels per second (vehicles: 120)
@@ -344,7 +375,7 @@ function updateQueue(station) {
     const [sx, sy] = point(station);
     // startLog: log entry when the vehicle starts waiting; dy: button position (default 62 px above the station)
     if (q.stop.startLog) logEntry(station, q.stop.startLog, q.list[0].number, q.list[0].color);
-    q.button = actionButton(sx, sy + (q.stop.dy ?? -62), q.stop.label, () => {
+    q.button = actionButton(sx + (q.stop.dx ?? 0), sy + (q.stop.dy ?? -62), q.stop.label, () => {
       q.button = null;
       const st = q.stop, veh = q.list[0];
       if (!st.after) { releaseFirst(station); return; }
@@ -428,7 +459,10 @@ const fromQuarantine = importLine.segments[0].slice(importLine.segments[0].index
 const fromAssign     = importLine.segments[0].slice(importLine.segments[0].indexOf("assign") + 1);
 const exportToCpacs  = exportSegs[6].slice(1);                                                             // NoAssign -> cPACS (orange)
 const toCdRobot      = exportSegs[5].slice(1);                                                             // NoAssign -> CD Robot
-const ASSIGN = { station: "assign", label: "Assign" };
+// Studies wait in Quarantine until the user takes them: Assign (button here) or NoAssign (its own button)
+const ASSIGN = { station: "quarantine", label: "Assign", dx: 55, startLog: "in quarantine, waiting for Assign or NoAssign" };
+const IN_ASSIGN = { quarantine: "selected in Assign" };            // log when the vehicle leaves Quarantine for Assign
+const ASSIGN_ATTACH = { station: "assign", label: "Assign" };        // DICOM from Attach does not pass Quarantine
 // scanner -> Scanners -> Import line
 // kind of file -> Your files -> rest of the route (rest starts at "yourfiles")
 const fromFile = (id, rest) => [...attachLine.segments.find(seg => seg[0] === id), ...rest.slice(1)];
@@ -458,16 +492,16 @@ const EXPORT_QUEUE = { station: "exports", delay: 4, startLog: "download from rP
 const SOURCES = [
   // Scanner -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
   // width 110: the scanner name is drawn over the button (label "overbutton")
-  { station: "skyra", label: "▶ Send", width: 110, route: fromScanner("skyra"), stops: [ASSIGN] },
-  { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN], shape: "van" },
-  { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN], shape: "trailer" },
+  { station: "skyra", label: "▶ Send", width: 110, route: fromScanner("skyra"), stops: [ASSIGN], logs: IN_ASSIGN },
+  { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN], logs: IN_ASSIGN, shape: "van" },
+  { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN], logs: IN_ASSIGN, shape: "trailer" },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Import line
   { station: "migrate", label: "▶ Request", width: 100, dx: 75, dy: 0,      // under the "Migrate" label
-    route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN] },
+    route: [...migrateLine.segments[0], ...importLine.segments[1].slice(1), ...fromQuarantine], stops: [ASSIGN], logs: IN_ASSIGN },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
   // width 110: the name is drawn over the button (label "overbutton")
   { station: "dicom", label: "▶ Upload", width: 110,
-    route: fromFile("dicom", [...attachLine.segments[0], ...fromAssign]), stops: [ASSIGN],
+    route: fromFile("dicom", [...attachLine.segments[0], ...fromAssign]), stops: [ASSIGN_ATTACH],
     logs: { attach: "DICOM zip uploaded, new study created" } },
   { station: "wsi", label: "▶ Upload", width: 110,
     route: fromFile("wsi", ["yourfiles", ...attachLine.segments[1]]), stops: [], shape: "truck",
@@ -476,7 +510,9 @@ const SOURCES = [
     route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in" }], shape: "small",
     logs: { attach: "PDF/JPG converted to DICOM", rpacs: "added to existing study as new series" } },
   // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project
-  { station: "noassign", label: "▶ NoAssign", width: 100, dx: -72, dy: 12,   // lowered, under its label
+  // NoAssign and Assign show the same quarantine list (incoming.txt, NoAssign/php/getNoTransferred.php):
+  // the button takes the first study waiting in Quarantine and sends it to NoAssign
+  { station: "noassign", label: "▶ NoAssign", width: 100, dx: -72, dy: 12, takeFromAssign: true,   // lowered, under its label
     route: noassignLine.segments[0], stops: [],
     logs: { quarantine: "selected in NoAssign (no project)",
             noassign: "pseudonymized, birth date set to 19000101",
@@ -509,12 +545,24 @@ const SOURCES = [
             cpacs: "received from Exports via NoAssign" } },
 ];
 
+// NoAssign: take the first vehicle waiting in Quarantine
+function takeFromAssign(src) {
+  const q = queues["quarantine"];
+  const veh = q && q.list.find(w => w.points.includes("quarantine"));
+  if (!veh) { boardNote("NoAssign", "no study in quarantine: send one from a scanner first"); return; }
+  if (q.list[0] === veh && q.button) { q.button.remove(); q.button = null; }   // its Assign button goes away
+  q.list.splice(q.list.indexOf(veh), 1);
+  veh.reroute(src.route, src.logs, src.noRedcap);
+  updateQueue("quarantine");                                // the next vehicle gets the Assign button
+}
+
 const sendButtons = SOURCES.map(src => {
   const [x, y] = point(src.station);
   const bx = src.dx !== undefined ? x + src.dx : x - 22 - src.width / 2;      // default: left of the station
   const btn = actionButton(bx, y + (src.dy || 0), src.label, () => {
     btn.classList.remove("pulse");
-    sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap, src.morphs);
+    if (src.takeFromAssign) takeFromAssign(src);
+    else sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap, src.morphs);
   }, false, src.width);
   btn.querySelector("rect").style.stroke = SOURCE_COLORS[src.station][2];   // border in the station's colour
   btn.classList.add("pulse");

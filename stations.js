@@ -22,6 +22,7 @@
 // Updated: 2026-11-30 - Exports -> cPACS on its own orange line (x=379), not on the NoAssign line
 // Updated: 2026-11-30 - CD Robot back on the right (y=320), its line turns back from NoAssign; TSD lower (y=520)
 // Updated: 2026-11-30 - NoAssign REDCap branch joins the left trunk at 45 degrees
+// Updated: 2026-11-30 - Quarantine closer to Assign (x=495), name below left
 // Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
@@ -62,7 +63,7 @@ const STATIONS = [
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "rightup",
     log: "requested from Clinical PACS (C-MOVE)",
     redcap: "Migrate <-> REDCap: participant records read" },
-  { id: "quarantine", name: "Quarantine",        type: "step",     x: 435,  y: 460, label: "aboveright",
+  { id: "quarantine", name: "Quarantine",        type: "step",     x: 495,  y: 460, label: "belowleft",
     log: "received, stored in quarantine" },
   { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 575,  y: 460, label: "above",
     log: "assigned to project, participant and event",
@@ -92,7 +93,7 @@ const STATIONS = [
 const LINES = [
   { id: "import", name: "Import line", color: "#2e7d32", segments: [
       ["scanners", "quarantine", "assign", "anonym", [780, 460], [900, 340], [900, 60], "rpacs"],
-      ["cpacs", [435, 60], "quarantine"],
+      ["cpacs", [495, 60], "quarantine"],
       ["skyra", [70, 400], [70, 460], "scanners"],                             // scanners -> Scanners
       ["force", "scanners"],
       ["quadra", [70, 520], [70, 460], "scanners"],
@@ -120,7 +121,7 @@ const LINES = [
       ["rpacs", [850, 60], [850, 220], "duplicate"],
   ]},
   { id: "noassign", name: "NoAssign line", color: "#00838f", segments: [
-      ["quarantine", [385, 410], "noassign", [391, 388], [391, 60], "cpacs"],
+      ["quarantine", [445, 410], [385, 410], "noassign", [391, 388], [391, 60], "cpacs"],
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27)
   { id: "redcap", name: "REDCap line (metadata)", color: "#757575", dashed: true, twoWay: true, segments: [
