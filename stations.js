@@ -2,6 +2,7 @@
 // Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 // Updated: 2026-11-27 - layout: Clinical PACS and Research PACS on top, closer to the centre,
 //          REDCap on the bottom edge of the Fiona zone, Export -> Clinical PACS goes over the top
+// Updated: 2026-11-30 - STATION_DESC: station descriptions shown on click
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -97,4 +98,61 @@ const REDCAP_ROUTES = {
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
   noassign:  ["noassign", [370, 420], [240, 550], [240, 780], "redcap"],
+};
+
+// Station descriptions, shown in the panel under the map when a station is clicked.
+// role, in, out, action (user action); REDCap row comes from the station's "redcap" field.
+// Source: STATIONS.md; DRAFT, to be verified against module code (TODO.md)
+const STATION_DESC = {
+  cpacs:      { role: "Hospital clinical image archive.",
+                in:   "Migrate request (C-MOVE); studies from NoAssign and Exports",
+                out:  "Studies sent to Fiona quarantine (C-STORE)" },
+  rpacs:      { role: "Research image archive; data visible to project users.",
+                in:   "Anonymized studies (Import line); WSI, PDF/JPG (Attach); copies (Duplicate)",
+                out:  "Studies for Exports and Duplicate" },
+  scanners:   { role: "MRI/CT scanners in the hospital.",
+                out:  "DICOM studies sent to Fiona quarantine" },
+  yourfiles:  { role: "Files on the user's computer.",
+                out:  "DICOM zip, WSI, PDF/JPG uploaded via Attach" },
+  noassign:   { role: "Forwards a study from quarantine to Clinical PACS without a project.",
+                in:   "Study waiting in quarantine",
+                out:  "Pseudonymized study (birth date 19000101) to Clinical PACS",
+                action: "Select the study in NoAssign" },
+  migrate:    { role: "Requests studies from Clinical PACS.",
+                in:   "User request",
+                out:  "C-MOVE request to Clinical PACS; the study comes back to quarantine",
+                action: "Select studies and request them" },
+  quarantine: { role: "Incoming studies wait here until they are assigned.",
+                in:   "Studies from Scanners and Clinical PACS",
+                out:  "Assign (with project) or NoAssign (without project)" },
+  assign:     { role: "The user assigns a study to a project, participant and event.",
+                in:   "Studies from quarantine; DICOM zip from Attach",
+                out:  "Assigned study to Anonymization",
+                action: "Assign: choose project, participant ID and event" },
+  anonym:     { role: "Removes or rewrites DICOM tags, replaces UIDs, removes burned-in text.",
+                in:   "Assigned study",
+                out:  "Anonymized study to Research PACS" },
+  duplicate:  { role: "Copies a study from one project to another, with a new PatientID.",
+                in:   "Study in the source project (Research PACS)",
+                out:  "Copy in the target project (Research PACS)",
+                action: "Choose the study and the target project" },
+  attach:     { role: "Uploads the user's own files: DICOM zip, WSI, PDF/JPG.",
+                in:   "Files from the user's computer",
+                out:  "DICOM -> Assign; WSI, PDF/JPG -> Research PACS",
+                action: "Choose files and upload (PDF/JPG: log in first)" },
+  exports:    { role: "Pseudonymizes and packages data from Research PACS.",
+                in:   "Studies from Research PACS",
+                out:  "TSD, CD Robot, Download / email, Clinical PACS",
+                action: "Select studies and the target" },
+  redcap:     { role: "Database: projects, participants, events and study metadata.",
+                in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API)",
+                out:  "Answers to the modules" },
+  tsd:        { role: "University of Oslo secure storage.",
+                in:   "Package uploaded by Exports (upload link)" },
+  cdrobot:    { role: "Burns study data on a CD.",
+                in:   "Package from Exports" },
+  download:   { role: "ZIP to the user's computer, or encrypted 7z link by email (hospital only).",
+                in:   "Package from Exports" },
+  safe:       { role: "University of Bergen secure storage. Open question: how does data get there?" },
+  hunt:       { role: "NTNU HUNT cloud (sftp). Open question: how does data get there?" },
 };

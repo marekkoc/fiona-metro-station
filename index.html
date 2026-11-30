@@ -67,6 +67,8 @@
     .toggles { position: absolute; top: 10px; right: 12px; margin: 0; padding: 4px 10px; font-weight: 600;
                background: rgba(255,255,255,.9); border: 1px solid #dee2e6; border-radius: 6px; }
     .toggles input { accent-color: #757575; }
+    .toggles { display: flex; flex-direction: column; gap: 2px; }
+    .hide-info #info, .hide-legend #legend, .hide-legend .shapes { display: none; }
     /* Show REDCap off: REDCap stays on the map (dimmed), the rest is hidden but still recorded */
     .hide-redcap .line-redcap, .hide-redcap .envelope, .hide-redcap .flash-redcap,
     .hide-redcap #log tr.row-redcap { display: none; }
@@ -75,6 +77,15 @@
     .shapes li { display: flex; align-items: center; gap: 6px; }
     .shapes svg { height: 22px; width: auto; overflow: visible; }
     .shapes { color: #495057; font-size: 0.9rem; }
+    /* station description panel (click on a station) */
+    .station { cursor: pointer; }
+    .station.selected { filter: drop-shadow(0 0 4px #ffd43b) drop-shadow(0 0 2px #ffd43b); }
+    #info { max-width: 1400px; margin-top: 12px; padding: 10px 14px; border: 1px solid #dee2e6; border-radius: 8px; background: #f8f9fa; }
+    #info h2 { font-size: 1.1rem; margin: 0 0 6px; }
+    #info .hint { color: #868e96; margin: 0; }
+    #info dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
+    #info dt { font-weight: 600; color: #495057; }
+    #info dd { margin: 0; }
   </style>
 </head>
 <body>
@@ -92,8 +103,16 @@
 
   <div class="map-wrap">
     <svg id="map" viewBox="-40 0 1400 830" role="img" aria-label="Fiona data flow map"></svg>
-    <p class="toggles"><label><input type="checkbox" id="show-redcap" checked> Show REDCap</label></p>
+    <p class="toggles">
+      <label><input type="checkbox" id="show-redcap" checked> Show REDCap</label>
+      <label><input type="checkbox" id="show-info" checked> Show description</label>
+      <label><input type="checkbox" id="show-legend" checked> Show legend</label>
+    </p>
   </div>
+
+  <section id="info">
+    <p class="hint">Click a station to see its description.</p>
+  </section>
 
   <section id="board">
     <h2>Log board <small>(example messages)</small> <button id="reset" type="button">↺ Reset</button></h2>

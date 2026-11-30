@@ -141,3 +141,31 @@ const showRedcap = document.getElementById("show-redcap");
 const applyRedcap = () => document.body.classList.toggle("hide-redcap", !showRedcap.checked);
 showRedcap.addEventListener("change", applyRedcap);
 applyRedcap();                     // the browser may remember the checkbox state after reload
+
+// 4b. Show description / Show legend on/off: body class hides the panel / the legend (CSS)
+for (const [id, cls] of [["show-info", "hide-info"], ["show-legend", "hide-legend"]]) {
+  const box = document.getElementById(id);
+  const apply = () => document.body.classList.toggle(cls, !box.checked);
+  box.addEventListener("change", apply);
+  apply();
+}
+
+// 5. Click on a station: its description (STATION_DESC in stations.js) in the panel under the map
+const info = document.getElementById("info");
+function showInfo(g) {
+  const s = byId[g.dataset.id], d = STATION_DESC[s.id] || {};
+  const rows = [["Role", d.role], ["In", d.in], ["Out", d.out], ["User action", d.action],
+                ["REDCap", s.redcap ? s.redcap.split(": ")[1] : null]];
+  info.replaceChildren();
+  info.appendChild(document.createElement("h2")).textContent = s.name;   // HTML, not el() (el makes SVG elements)
+  const dl = document.createElement("dl");
+  for (const [k, v] of rows) {
+    if (!v) continue;
+    dl.appendChild(document.createElement("dt")).textContent = k;
+    dl.appendChild(document.createElement("dd")).textContent = v;
+  }
+  info.appendChild(dl);
+  stationsLayer.querySelectorAll(".selected").forEach(e => e.classList.remove("selected"));
+  g.classList.add("selected");
+}
+stationsLayer.querySelectorAll(".station").forEach(g => g.addEventListener("click", () => showInfo(g)));
