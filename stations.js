@@ -7,6 +7,8 @@
 // Updated: 2026-11-30 - one CT and one PET/CT scanner; "board" = name on the log board
 // Updated: 2026-11-30 - only three scanners (MRI, CT, PET), name over the Send button
 // Updated: 2026-11-30 - Exports -> Clinical PACS goes through NoAssign (sendTo.php), not over the top
+// Updated: 2026-11-30 - Download and Email as two stations (createZipFileCmd.php: email = encrypted 7z + two emails)
+// Updated: 2026-11-30 - Download and Email lines go down from Exports first (room for the buttons over the lines)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -58,11 +60,12 @@ const STATIONS = [
   // bottom edge of Fiona
   { id: "redcap",     name: "REDCap",            type: "module",   big: true, x: 630, y: 780 },
   // outside, right (targets)
-  { id: "tsd",        name: "TSD",               type: "external", x: 1170, y: 440, label: "right" },
-  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 1170, y: 520, label: "right" },
-  { id: "download",   name: "Download / email",  type: "external", x: 1170, y: 600, label: "right" },
-  { id: "safe",       name: "SAFE ?",            type: "open",     x: 1170, y: 690, label: "right" },
-  { id: "hunt",       name: "HUNT cloud ?",      type: "open",     x: 1170, y: 770, label: "right" },
+  { id: "tsd",        name: "TSD",               type: "external", x: 1245, y: 440, label: "right" },
+  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 1245, y: 520, label: "right" },
+  { id: "download",   name: "Download",          type: "external", x: 1245, y: 600, label: "right" },
+  { id: "email",      name: "Email",             type: "external", x: 1245, y: 660, label: "right" },
+  { id: "safe",       name: "SAFE ?",            type: "open",     x: 1245, y: 730, label: "right" },
+  { id: "hunt",       name: "HUNT cloud ?",      type: "open",     x: 1245, y: 800, label: "right" },
 ];
 
 // Each line has one or more segments. A point is a station id or [x, y] (a bend).
@@ -85,8 +88,9 @@ const LINES = [
   { id: "export", name: "Export line", color: "#ef6c00", segments: [
       ["rpacs", [1000, 60], "exports", "cdrobot"],
       ["exports", [1080, 440], "tsd"],
-      ["exports", [1080, 600], "download"],
+      ["exports", [1000, 600], "download"],
       ["exports", [370, 520], "noassign"],                                     // to cPACS via NoAssign sendTo.php (from below)
+      ["exports", [1000, 660], "email"],
   ]},
   { id: "duplicate", name: "Duplicate line (project A -> project B)", color: "#c62828", twoWay: true, segments: [
       ["rpacs", [850, 60], [850, 220], "duplicate"],
@@ -163,7 +167,7 @@ const STATION_DESC = {
                 action: "Choose files and upload (PDF/JPG: log in first)" },
   exports:    { role: "Pseudonymizes and packages data from Research PACS.",
                 in:   "Studies from Research PACS",
-                out:  "TSD, CD Robot, Download / email, Clinical PACS (via NoAssign)",
+                out:  "TSD, CD Robot, Download, Email, Clinical PACS (via NoAssign)",
                 action: "Select studies and the target" },
   redcap:     { role: "Database: projects, participants, events and study metadata.",
                 in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API)",
@@ -172,8 +176,11 @@ const STATION_DESC = {
                 in:   "Package uploaded by Exports (upload link)" },
   cdrobot:    { role: "Burns study data on a CD.",
                 in:   "Package from Exports" },
-  download:   { role: "ZIP to the user's computer, or encrypted 7z link by email (hospital only).",
-                in:   "Package from Exports" },
+  download:   { role: "ZIP to the user's computer.",
+                in:   "ZIP from Exports",
+                action: "Click Download in Exports" },
+  email:      { role: "Encrypted 7z archive; link (valid 7 days) and password in two separate emails, hospital addresses only.",
+                in:   "ZIP from Exports" },
   safe:       { role: "University of Bergen secure storage. Open question: how does data get there?" },
   hunt:       { role: "NTNU HUNT cloud (sftp). Open question: how does data get there?" },
 };
