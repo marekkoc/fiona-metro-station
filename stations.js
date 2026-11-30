@@ -6,6 +6,7 @@
 // Updated: 2026-11-30 - three MRI scanners (Haukeland, Bergen) connected to Scanners
 // Updated: 2026-11-30 - one CT and one PET/CT scanner; "board" = name on the log board
 // Updated: 2026-11-30 - only three scanners (MRI, CT, PET), name over the Send button
+// Updated: 2026-11-30 - Exports -> Clinical PACS goes through NoAssign (sendTo.php), not over the top
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -85,7 +86,7 @@ const LINES = [
       ["rpacs", [1000, 60], "exports", "cdrobot"],
       ["exports", [1080, 440], "tsd"],
       ["exports", [1080, 600], "download"],
-      ["exports", [1000, 15], [380, 15], "cpacs"],                             // over the top
+      ["exports", [370, 520], "noassign"],                                     // to cPACS via NoAssign sendTo.php (from below)
   ]},
   { id: "duplicate", name: "Duplicate line (project A -> project B)", color: "#c62828", twoWay: true, segments: [
       ["rpacs", [850, 60], [850, 220], "duplicate"],
@@ -98,7 +99,7 @@ const LINES = [
       ["assign", [560, 710], "redcap", [890, 520], "exports"],
       ["migrate", [240, 780], "redcap"],                  // left trunk
       ["attach", [300, 780]],                             // joins the left trunk
-      ["noassign", [370, 420], [240, 550]],               // joins the left trunk
+      ["noassign", [370, 334], [274, 430], [240, 430]],               // parallel to the Import line, joins the left trunk
       ["duplicate", [820, 590]],                          // joins the Exports branch
   ]},
 ];
@@ -110,7 +111,7 @@ const REDCAP_ROUTES = {
   duplicate: ["duplicate", [820, 590], "redcap"],
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
-  noassign:  ["noassign", [370, 420], [240, 550], [240, 780], "redcap"],
+  noassign:  ["noassign", [370, 334], [274, 430], [240, 430], [240, 780], "redcap"],
 };
 
 // Station descriptions, shown in the panel under the map when a station is clicked.
@@ -118,7 +119,7 @@ const REDCAP_ROUTES = {
 // Source: STATIONS.md; DRAFT, to be verified against module code (TODO.md)
 const STATION_DESC = {
   cpacs:      { role: "Hospital clinical image archive.",
-                in:   "Migrate request (C-MOVE); studies from NoAssign and Exports",
+                in:   "Migrate request (C-MOVE); studies from NoAssign (also Exports via NoAssign)",
                 out:  "Studies sent to Fiona quarantine (C-STORE)" },
   rpacs:      { role: "Research image archive; data visible to project users.",
                 in:   "Anonymized studies (Import line); WSI, PDF/JPG (Attach); copies (Duplicate)",
@@ -135,7 +136,7 @@ const STATION_DESC = {
   yourfiles:  { role: "Files on the user's computer.",
                 out:  "DICOM zip, WSI, PDF/JPG uploaded via Attach" },
   noassign:   { role: "Forwards a study from quarantine to Clinical PACS without a project.",
-                in:   "Study waiting in quarantine",
+                in:   "Study waiting in quarantine; ZIP from Exports (sendTo.php)",
                 out:  "Pseudonymized study (birth date 19000101) to Clinical PACS",
                 action: "Select the study in NoAssign" },
   migrate:    { role: "Requests studies from Clinical PACS.",
@@ -162,7 +163,7 @@ const STATION_DESC = {
                 action: "Choose files and upload (PDF/JPG: log in first)" },
   exports:    { role: "Pseudonymizes and packages data from Research PACS.",
                 in:   "Studies from Research PACS",
-                out:  "TSD, CD Robot, Download / email, Clinical PACS",
+                out:  "TSD, CD Robot, Download / email, Clinical PACS (via NoAssign)",
                 action: "Select studies and the target" },
   redcap:     { role: "Database: projects, participants, events and study metadata.",
                 in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API)",

@@ -15,6 +15,7 @@
 // Updated: 2026-11-27 - Exports queue with delay
 // Updated: 2026-11-30 - three MRI scanners, each with its own Send button
 // Updated: 2026-11-30 - CT and PET/CT scanner; log board shows the station's "board" name
+// Updated: 2026-11-30 - Exports -> cPACS via NoAssign; noRedcap = stations without a REDCap message on this route
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -102,7 +103,8 @@ function textColor(hex) {
 // source: station id of the source (colour), stops: [{ station: "assign", label: "Assign" }]
 // logs: { station: "text" } - log texts for this route only (instead of the station's default log)
 // shape: "car" (default), "truck" (long, e.g. WSI), "small" (e.g. PDF/JPG)
-function sendVehicle(points, source, stops = [], logs = {}, shape = "car") {
+// noRedcap: stations that do not talk to REDCap on this route (e.g. NoAssign sendTo.php)
+function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRedcap = []) {
   const path = routePath(points);
   const total = path.getTotalLength();
   const stopList = stops
@@ -194,7 +196,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car") {
         logEntry(entry.station, entry.text, number, color);
         // module talks to REDCap: an envelope goes to REDCap and back
         const msg = byId[entry.station].redcap;
-        if (msg) sendEnvelope(entry.station, msg, number, color);
+        if (msg && !noRedcap.includes(entry.station)) sendEnvelope(entry.station, msg, number, color);
       }
 
       if (driven >= total) { v.remove(); path.remove(); allVehicles.delete(veh); return; }
@@ -345,6 +347,7 @@ const toExports = exportSegs[0].slice(0, exportSegs[0].indexOf("exports") + 1); 
 const EXPORT_LOGS = { rpacs: "selected for export", exports: "pseudonymized and packaged" };
 const fromQuarantine = importLine.segments[0].slice(importLine.segments[0].indexOf("quarantine") + 1);
 const fromAssign     = importLine.segments[0].slice(importLine.segments[0].indexOf("assign") + 1);
+const afterNoAssign  = noassignLine.segments[0].slice(noassignLine.segments[0].indexOf("noassign") + 1);   // NoAssign -> cPACS
 const ASSIGN = { station: "assign", label: "Assign" };
 // scanner -> Scanners -> Import line
 const fromScanner = id => [...importLine.segments.find(seg => seg[0] === id), ...importLine.segments[0].slice(1)];
@@ -392,9 +395,12 @@ const SOURCES = [
   { station: "exports", label: "▶ Download", width: 110, dx: -15, dy: 150,
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE],
     logs: { ...EXPORT_LOGS, download: "ZIP ready to download / 7z link sent by email" } },
+  // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
   { station: "exports", label: "▶ cPACS", width: 110, dx: -15, dy: 190,
-    route: [...toExports, ...exportSegs[3].slice(1)], stops: [EXPORT_QUEUE],
-    logs: { ...EXPORT_LOGS, cpacs: "received from Exports" } },
+    route: [...toExports, ...exportSegs[3].slice(1), ...afterNoAssign], stops: [EXPORT_QUEUE], noRedcap: ["noassign"],
+    logs: { ...EXPORT_LOGS, exports: "pseudonymized, AccessionNumber FIONA..., packaged (ZIP)",
+            noassign: "ZIP from Exports unzipped, birth date set to 19000101",
+            cpacs: "received from Exports via NoAssign" } },
 ];
 
 const sendButtons = SOURCES.map(src => {
@@ -402,7 +408,7 @@ const sendButtons = SOURCES.map(src => {
   const bx = src.dx !== undefined ? x + src.dx : x - 22 - src.width / 2;      // default: left of the station
   const btn = actionButton(bx, y + (src.dy || 0), src.label, () => {
     btn.classList.remove("pulse");
-    sendVehicle(src.route, src.station, src.stops, src.logs, src.shape);
+    sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap);
   }, false, src.width);
   btn.querySelector("rect").style.stroke = SOURCE_COLORS[src.station][2];   // border in the station's colour
   btn.classList.add("pulse");
