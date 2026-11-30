@@ -7,7 +7,6 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 ## To do
 
 - [ ] Verify vs module code, each module separately: data flow order, real log texts and order, REDCap entries, station descriptions (STATION_DESC); update
-- [ ] Exports: simulate sending (CD burning, upload to Oslo/TSD, email, ...)
 
 ## To consider
 
