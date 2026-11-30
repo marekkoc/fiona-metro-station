@@ -34,8 +34,8 @@ Draft. Items marked `?` need checking. Station descriptions shown on click: `STA
 
 ## Lines (data flows)
 
-1. **Import line:** MRI / CT / PET -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
-2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE) -> Quarantine -> (Import line)
+1. **Assign line:** MRI / CT / PET -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
+2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE) -> Quarantine -> (Assign line)
 3. **Attach line:** DICOM -> Your files -> Attach -> Assign; WSI, PDF/JPG -> Your files -> Attach -> Research PACS
 4. **Export line:** Research PACS -> Exports (ZIP) -> TSD / Download / Email (7z);
    Exports (ZIP) -> NoAssign sendTo.php (unzip) -> Clinical PACS / CD Robot (`createZipFileCmd.php:1159-1215`)

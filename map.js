@@ -107,6 +107,7 @@ const LABEL_POS = {
   overbuttonlow: { dx: -72, dy: -10, anchor: "middle" }, // NoAssign: over its lowered button (room for Request above)
   rightup:    { dx: 34,  dy: -25, anchor: "start" },    // Migrate: right and up, its button below the name
   abovelefthigh: { dx: -12, dy: -56, anchor: "end" },   // Exports: higher, the cPACS button below the name
+  abovehigh:  { dx: 0,   dy: -50, anchor: "middle" },   // Assign: over the station, higher than the Anonymization name
   belowleft:  { dx: -14, dy: 30,  anchor: "end" },
   belowright: { dx: 10,  dy: 30,  anchor: "start" },
 };

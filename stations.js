@@ -24,6 +24,10 @@
 // Updated: 2026-11-30 - NoAssign REDCap branch joins the left trunk at 45 degrees
 // Updated: 2026-11-30 - Quarantine closer to Assign (x=495), name below left
 // Updated: 2026-11-30 - REDCap line from Anonymization (anonymizeAndSend.py: transfer_date)
+// Updated: 2026-11-30 - NoAssign, Quarantine, Assign, Anonymization on one line (y=400), NoAssign and Assign
+//          symmetric to Quarantine (135 px); Import line comes into Quarantine from below
+// Updated: 2026-11-30 - REDCap -> Exports: 45 degrees into Exports, no longer along the Export line
+// Updated: 2026-11-30 - T shape: NoAssign - Quarantine - Assign at y=400, line from Scanners turns up (90 degree arc) into Quarantine
 // Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
@@ -64,12 +68,12 @@ const STATIONS = [
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "rightup",
     log: "requested from Clinical PACS (C-MOVE)",
     redcap: "Migrate <-> REDCap: participant records read" },
-  { id: "quarantine", name: "Quarantine",        type: "step",     x: 495,  y: 460, label: "belowleft",
+  { id: "quarantine", name: "Quarantine",        type: "step",     x: 520,  y: 400, label: "belowright",
     log: "received, stored in quarantine" },
-  { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 575,  y: 460, label: "above",
+  { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 655,  y: 400, label: "abovehigh",
     log: "assigned to project, participant and event",
     redcap: "Assign <-> REDCap: project, participant and event saved" },
-  { id: "anonym",     name: "Anonymization",     type: "step",     x: 695,  y: 460, label: "above" },   // steps: vehicles.js ANONYM
+  { id: "anonym",     name: "Anonymization",     type: "step",     x: 725,  y: 400, label: "above" },   // steps: vehicles.js ANONYM
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",   x: 300,  y: 690, label: "belowright",
@@ -91,18 +95,18 @@ const STATIONS = [
 // Each line has one or more segments. A point is a station id or [x, y] (a bend).
 // twoWay: true = data goes both ways, no direction arrows
 const LINES = [
-  { id: "import", name: "Import line", color: "#2e7d32", segments: [
-      ["scanners", "quarantine", "assign", "anonym", [780, 460], [900, 340], [900, 60], "rpacs"],
-      ["cpacs", [495, 60], "quarantine"],
+  { id: "import", name: "Assign line", color: "#2e7d32", segments: [
+      ["scanners", [520, 460], "quarantine", "assign", "anonym", [840, 400], [900, 340], [900, 60], "rpacs"],
+      ["cpacs", [520, 60], "quarantine"],
       ["skyra", [70, 400], [70, 460], "scanners"],                             // scanners -> Scanners
       ["force", "scanners"],
       ["quadra", [70, 520], [70, 460], "scanners"],
   ]},
-  { id: "migrate", name: "Migrate line (continues on Import line)", color: "#1565c0", segments: [
+  { id: "migrate", name: "Migrate line (continues on Assign line)", color: "#1565c0", segments: [
       ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
-      ["yourfiles", "attach", [405, 585], [450, 585], "assign"],                // DICOM
+      ["yourfiles", "attach", [405, 585], [470, 585], "assign"],                // DICOM
       ["attach", [600, 690], [940, 350], [940, 60], "rpacs"],                              // WSI, PDF/JPG
       ["dicom", [70, 630], [70, 690], "yourfiles"],                            // kinds of files -> Your files
       ["wsi", "yourfiles"],
@@ -121,31 +125,30 @@ const LINES = [
       ["rpacs", [850, 60], [850, 220], "duplicate"],
   ]},
   { id: "noassign", name: "NoAssign line", color: "#00838f", segments: [
-      ["quarantine", [445, 410], [385, 410], "noassign", [391, 388], [391, 60], "cpacs"],
+      ["quarantine", "noassign", [391, 388], [391, 60], "cpacs"],
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27)
   { id: "redcap", name: "REDCap line (metadata)", color: "#757575", dashed: true, twoWay: true, segments: [
-      ["assign", [575, 710], "redcap", [890, 520], "exports"],
+      ["assign", [655, 710], "redcap", [740, 780], "exports"],   // to Exports at 45 degrees, not along the Export line
       ["migrate", [240, 780], "redcap"],                  // left trunk
       ["attach", [300, 780]],                             // joins the left trunk
       ["noassign", [370, 440], [240, 600]],               // under the NoAssign button, joins the left trunk
-      ["duplicate", [820, 590]],                          // joins the Exports branch
-      ["anonym", [695, 715]],                             // anonymizeAndSend.py writes transfer_date; joins the Exports branch
+      ["duplicate", [820, 700]],                          // joins the Exports branch
+      ["anonym", [725, 780]],                             // anonymizeAndSend.py writes transfer_date; joins the Exports branch
   ]},
 ];
 
 // Arrow position on a straight piece "x1,y1>x2,y2" (0 = start, 1 = end), when the middle is a bad place
 const ARROW_AT = {
-  "450,585>575,460": 0.3,   // Attach -> Assign: lower, away from the Export line crossing
   "240,170>330,80": 0.25,   // Migrate diagonal: lower, away from the CD Robot line
 };
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line
 const REDCAP_ROUTES = {
-  assign:    ["assign", [575, 710], "redcap"],
-  exports:   ["exports", [890, 520], "redcap"],
-  duplicate: ["duplicate", [820, 590], "redcap"],
-  anonym:    ["anonym", [695, 715], "redcap"],
+  assign:    ["assign", [655, 710], "redcap"],
+  exports:   ["exports", [740, 780], "redcap"],
+  duplicate: ["duplicate", [820, 700], [740, 780], "redcap"],
+  anonym:    ["anonym", [725, 780], "redcap"],
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
   noassign:  ["noassign", [370, 440], [240, 600], [240, 780], "redcap"],
@@ -159,7 +162,7 @@ const STATION_DESC = {
                 in:   "Migrate request (C-MOVE); studies from NoAssign (also Exports via NoAssign)",
                 out:  "Studies sent to Fiona quarantine (C-STORE)" },
   rpacs:      { role: "Research image archive; data visible to project users.",
-                in:   "Anonymized studies (Import line); WSI, PDF/JPG (Attach); copies (Duplicate)",
+                in:   "Anonymized studies (Assign line); WSI, PDF/JPG (Attach); copies (Duplicate)",
                 out:  "Studies for Exports and Duplicate" },
   scanners:   { role: "Scanners at Haukeland University Hospital (Bergen): one MRI, one CT, one PET/CT shown.",
                 in:   "Studies from Skyra (MRI), SOMATOM Force (CT), Biograph Vision Quadra (PET/CT)",
