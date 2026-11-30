@@ -69,6 +69,10 @@
     .toggles input { accent-color: #757575; }
     .toggles { display: flex; flex-direction: column; gap: 2px; }
     .hide-info #info, .hide-legend #legend, .hide-legend .shapes { display: none; }
+    /* cursor position in map units: developer tool, key C toggles it (off by default) */
+    #coords { position: absolute; left: 12px; bottom: 10px; margin: 0; padding: 3px 10px; font-family: ui-monospace, monospace;
+              background: rgba(255,255,255,.9); border: 1px solid #dee2e6; border-radius: 6px; pointer-events: none; }
+    body:not(.show-coords) #coords { display: none; }
     /* Show REDCap off: REDCap stays on the map (dimmed), the rest is hidden but still recorded */
     .hide-redcap .line-redcap, .hide-redcap .envelope, .hide-redcap .flash-redcap,
     .hide-redcap #log tr.row-redcap { display: none; }
@@ -108,6 +112,7 @@
       <label><input type="checkbox" id="show-info" checked> Show description</label>
       <label><input type="checkbox" id="show-legend" checked> Show legend</label>
     </p>
+    <p id="coords">x: –, y: –</p>
   </div>
 
   <section id="info">

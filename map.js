@@ -169,3 +169,15 @@ function showInfo(g) {
   g.classList.add("selected");
 }
 stationsLayer.querySelectorAll(".station").forEach(g => g.addEventListener("click", () => showInfo(g)));
+
+// 6. Developer tool: key C shows/hides the cursor position in map units (same as x, y in stations.js) and station id
+const coords = document.getElementById("coords");
+document.addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "c" && !e.ctrlKey && !e.metaKey && !e.altKey) document.body.classList.toggle("show-coords");
+});
+svg.addEventListener("mousemove", e => {
+  if (!document.body.classList.contains("show-coords")) return;
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());   // screen -> map units
+  const st = e.target.closest(".station");
+  coords.textContent = `x: ${Math.round(p.x)}, y: ${Math.round(p.y)}` + (st ? `  (${st.dataset.id})` : "");
+});
