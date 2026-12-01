@@ -50,6 +50,7 @@
 // Updated: 2026-12-01 - Exports as in the module: one "Export" button, format first (DICOM / NIfTI), then the destination
 // Updated: 2026-12-01 - Secure platforms: "Send to..." then TSD (UiO) / SAFE (UiB) / HUNT Cloud (NTNU)
 // Updated: 2026-12-01 - Migrate study on its own track (migrateLine.segments[1]); Assign/NoAssign buttons at dx +-64
+// Updated: 2026-12-01 - request token slower (TOKEN_SPEED 80)
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -709,7 +710,7 @@ function uploadCouplingList(btn) {
   requestAnimationFrame(fly);
 }
 // Migrate: subject list from REDCap -> study checked in Clinical PACS -> request to Clinical PACS -> study leaves Clinical PACS
-const TOKEN_SPEED = 240;                                     // pixels per second
+const TOKEN_SPEED = 80;                                      // pixels per second (slow: the caption "request" can be read)
 function migrateRequest(src) {
   const gen = generation, c = COUPLING_COLOR;
   const later = (sec, fn) => setTimeout(() => { if (gen === generation) fn(); }, sec * 1000);

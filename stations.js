@@ -106,9 +106,9 @@ const LINES = [
   ]},
   { id: "migrate", name: "Migrate line", color: "#1565c0", segments: [
       ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],                 // request (token)
-      // the study: cPACS -> Quarantine -> Assign -> Anonymization -> rPACS, parallel to the Assign line (12 px right / above)
+      // the study: cPACS -> Quarantine -> Assign -> Anonymization -> rPACS, parallel to the Assign line (12 px, always on its left side)
       [{ at: "cpacs", xy: [380, 48] }, [532, 48], { at: "quarantine", xy: [532, 388] }, { at: "assign", xy: [655, 388] },
-       { at: "anonym", xy: [760, 388] }, [835, 388], [912, 311], { at: "rpacs", xy: [912, 60] }],
+       { at: "anonym", xy: [760, 388] }, [835, 388], [888, 335], { at: "rpacs", xy: [888, 60] }],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
       ["yourfiles", "attach", [405, 585], [470, 585], "assign"],                // DICOM
