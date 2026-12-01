@@ -86,10 +86,10 @@ const arrowsLayer = el("g", { class: "arrows" }, svg);
 for (const p of pieces) {
   if (p.len < 60 || pieces.some(q => q !== p && opposite(p, q))) continue;
   const n = Math.max(1, Math.floor(p.len / 220));          // about one arrow per 220 px
-  const at = ARROW_AT[`${p.x1},${p.y1}>${p.x2},${p.y2}`];  // moved arrow (stations.js), only for one-arrow pieces
+  const at = ARROW_AT[`${p.x1},${p.y1}>${p.x2},${p.y2}`];  // moved arrows (stations.js): one number or a list (one per arrow)
   const angle = Math.atan2(p.dy, p.dx) * 180 / Math.PI;
   for (let k = 0; k < n; k++) {
-    const t = n === 1 && at !== undefined ? at : (k + 0.5) / n;
+    const t = Array.isArray(at) && at[k] !== undefined ? at[k] : n === 1 && typeof at === "number" ? at : (k + 0.5) / n;
     const x = p.x1 + (p.x2 - p.x1) * t, y = p.y1 + (p.y2 - p.y1) * t;
     el("path", { d: "M -4 -6 L 3 0 L -4 6", transform: `translate(${x} ${y}) rotate(${angle})` }, arrowsLayer);
   }

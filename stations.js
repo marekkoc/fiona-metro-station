@@ -31,6 +31,7 @@
 // Updated: 2026-11-30 - Migrate: coupling list, steps in vehicles.js
 // Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
 // Updated: 2026-12-01 - TSD, SAFE, HUNT Cloud as one station "Secure platforms" (id "tsd")
+// Updated: 2026-12-01 - Anonymization at x=760, its REDCap branch joins the Exports branch at 45 degrees; Export line arrow at x=600
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -74,7 +75,7 @@ const STATIONS = [
   { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 655,  y: 400, label: "abovehigh",
     log: "assigned to project, participant and event",
     redcap: "Assign <-> REDCap: project, participant and event saved" },
-  { id: "anonym",     name: "Anonymization",     type: "step",     x: 725,  y: 400, label: "above" },   // steps: vehicles.js ANONYM
+  { id: "anonym",     name: "Anonymization",     type: "step",     x: 760,  y: 400, label: "above" },   // steps: vehicles.js ANONYM
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",   x: 300,  y: 690, label: "belowright",
@@ -133,13 +134,14 @@ const LINES = [
       ["attach", [300, 780]],                             // joins the left trunk
       ["noassign", [370, 440], [240, 600]],               // under the NoAssign button, joins the left trunk
       ["duplicate", [820, 700]],                          // joins the Exports branch
-      ["anonym", [725, 780]],                             // anonymizeAndSend.py writes transfer_date; joins the Exports branch
+      ["anonym", [760, 760]],                             // anonymizeAndSend.py writes transfer_date; joins the Exports branch
   ]},
 ];
 
 // Arrow position on a straight piece "x1,y1>x2,y2" (0 = start, 1 = end), when the middle is a bad place
 const ARROW_AT = {
   "240,170>330,80": 0.25,   // Migrate diagonal: lower, away from the CD Robot line
+  "1000,520>385,520": [0.25, 0.65],   // Exports -> NoAssign: second arrow at x=600
 };
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line
@@ -147,7 +149,7 @@ const REDCAP_ROUTES = {
   assign:    ["assign", [655, 710], "redcap"],
   exports:   ["exports", [740, 780], "redcap"],
   duplicate: ["duplicate", [820, 700], [740, 780], "redcap"],
-  anonym:    ["anonym", [725, 780], "redcap"],
+  anonym:    ["anonym", [760, 760], [740, 780], "redcap"],
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
   noassign:  ["noassign", [370, 440], [240, 600], [240, 780], "redcap"],
