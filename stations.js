@@ -30,6 +30,7 @@
 // Updated: 2026-11-30 - T shape: NoAssign - Quarantine - Assign at y=400, line from Scanners turns up (90 degree arc) into Quarantine
 // Updated: 2026-11-30 - Migrate: coupling list, steps in vehicles.js
 // Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
+// Updated: 2026-12-01 - TSD, SAFE, HUNT Cloud as one station "Secure platforms" (id "tsd")
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -85,11 +86,9 @@ const STATIONS = [
   // outside, right (targets)
   // CD Robot gets ZIPs from Exports via NoAssign sendTo.php; its line turns back to the right side
   { id: "cdrobot",    name: "CD Robot",          type: "external", x: 1245, y: 320, label: "right" },
-  { id: "tsd",        name: "TSD",               type: "external", x: 1245, y: 520, label: "right" },
+  { id: "tsd",        name: "Secure platforms",  type: "external", x: 1245, y: 520, label: "right" },   // TSD, SAFE, HUNT Cloud
   { id: "download",   name: "Download",          type: "external", x: 1245, y: 600, label: "right" },
   { id: "email",      name: "Email",             type: "external", x: 1245, y: 440, label: "right" },
-  { id: "safe",       name: "SAFE ?",            type: "open",     x: 1245, y: 730, label: "right" },
-  { id: "hunt",       name: "HUNT cloud ?",      type: "open",     x: 1245, y: 800, label: "right" },
 ];
 
 // Each line has one or more segments. A point is a station id or [x, y] (a bend).
@@ -209,13 +208,14 @@ const STATION_DESC = {
                 action: "Choose files and upload (PDF/JPG: log in first)" },
   exports:    { role: "Pseudonymizes and packages data from Research PACS. Formats: DICOM (Research PACS format) or NIfTI; project variants (RAM-MS, Transpara, Siemens spectroscopy) are DICOM.",
                 in:   "Studies from Research PACS",
-                out:  "TSD, Download, Email; Clinical PACS and CD Robot via NoAssign",
+                out:  "Secure platforms (TSD, SAFE, HUNT Cloud), Download, Email; Clinical PACS and CD Robot via NoAssign",
                 action: "Select studies and the target" },
   redcap:     { role: "Database: projects, participants, events and study metadata.",
                 in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API)",
                 out:  "Answers to the modules" },
-  tsd:        { role: "University of Oslo secure storage.",
-                in:   "Package uploaded by Exports (upload link)" },
+  tsd:        { role: "Secure platforms for sensitive research data: TSD (University of Oslo), SAFE (University of Bergen), HUNT Cloud (NTNU).",
+                in:   "Package uploaded by Exports to the chosen platform",
+                action: "In Exports: Send to..., then choose the platform" },
   cdrobot:    { role: "Burns study data on a CD.",
                 in:   "ZIP from Exports via NoAssign (sendTo.php)" },
   download:   { role: "ZIP to the user's computer.",
@@ -223,6 +223,4 @@ const STATION_DESC = {
                 action: "Click Download in Exports" },
   email:      { role: "Encrypted 7z archive; link (valid 7 days) and password in two separate emails, hospital addresses only.",
                 in:   "ZIP from Exports" },
-  safe:       { role: "University of Bergen secure storage. Open question: how does data get there?" },
-  hunt:       { role: "NTNU HUNT cloud (sftp). Open question: how does data get there?" },
 };

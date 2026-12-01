@@ -47,6 +47,8 @@
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
 // Updated: 2026-11-30 - stop texts come from the vehicle's own stop (veh.stop), so the format shows at TSD and Download
+// Updated: 2026-12-01 - Exports as in the module: one "Export" button, format first (DICOM / NIfTI), then the destination
+// Updated: 2026-12-01 - Secure platforms: "Send to..." then TSD (UiO) / SAFE (UiB) / HUNT Cloud (NTNU)
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -545,10 +547,17 @@ const MASKED = { anonym: "mask" };
 const EMAIL = { station: "email", delay: 2, startLog: "preparing two emails",
                 events: [[2.1, "email 1 sent: link to the encrypted archive (valid 7 days)", "✉️", "link"],
                          [3.3, "email 2 sent: password", "✉️", "password"]] };
-// TSD (uploadToTSD, createZipFileCmd.php:991-1156): REDCap read, ZIP upload (stream); the access token is not shown
-const TSD = { station: "tsd", delay: 3, startLog: "upload to TSD started",
-              events: [[0.3, "Exports <-> REDCap: TSD project info read (group, id, folder)", "redcap:exports"],
-                       [2.6, "ZIP uploaded to TSD (University of Oslo)", "📤", "ZIP"]] };
+// Secure platforms: TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); the user chooses one (step 3 of Export).
+// TSD as in uploadToTSD (createZipFileCmd.php:991-1156): REDCap read, ZIP upload (stream); the access token is not shown.
+// SAFE and HUNT Cloud are not in the Exports code yet (planned); shown the same way as TSD.
+const PLATFORMS = [
+  { name: "TSD",        uni: "UiO",  full: "University of Oslo",  x: 1095, width: 80 },
+  { name: "SAFE",       uni: "UiB",  full: "University of Bergen", x: 1180, width: 80 },
+  { name: "HUNT Cloud", uni: "NTNU", full: "NTNU",                x: 1290, width: 120 },
+];
+const platformStop = p => ({ station: "tsd", delay: 3, startLog: `upload to ${p.name} started`,
+              events: [[0.3, `Exports <-> REDCap: ${p.name} project info read (group, id, folder)`, "redcap:exports"],
+                       [2.6, `ZIP uploaded to ${p.name} (${p.full})`, "📤", "ZIP"]] });
 // CD Robot: NoAssign sendTo.php sends the unzipped DICOM files (storescu); the robot burns the CD itself
 const CDROBOT = { station: "cdrobot", delay: 3, startLog: "DICOM files received from NoAssign (storescu), burning CD",
                   events: [[2.8, "CD burned", "💿", "CD"]] };
@@ -583,23 +592,30 @@ const SOURCES = [
     route: [...duplicateLine.segments[0], ...duplicateLine.segments[0].slice(0, -1).reverse()], stops: [], morphs: { rpacs: "mask" },
     logs: { rpacs: ["selected in source project", "copy stored in target project"],
             duplicate: "copied, PatientID replaced" } },
-  // Exports (FionaDocs, _docs/grafy/exports-dokad-dane): rPACS -> Exports -> one target.
-  // Each button is over its line (dx, dy = position of the button relative to Exports)
-  { station: "exports", label: "▶ TSD", formats: true, width: 100, dx: 150, dy: -34,
-    route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE, TSD], morphs: ZIPPED,
+  // Exports (Exports/index.php:168-185): one button; the user chooses the format first, then the destination
+  { station: "exports", label: "▶ Export", exportMenu: true, width: 100, dx: -56, dy: -30 },   // under the "Exports" name
+];
+
+// Exports destinations (step 2, after the format): rPACS -> Exports -> one target.
+// Each button is over its line (dx, dy = position of the button relative to Exports)
+const EXPORT_TARGETS = [
+  // Secure platforms: "Send to..." opens step 3, the choice of the platform (stops set then, platformStop)
+  { station: "exports", label: "Send to…", platforms: true, width: 100, dx: 150, dy: -34,
+    route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
-  { station: "exports", label: "▶ CD Robot", width: 100, dx: 150, dy: -234,
+  { station: "exports", label: "CD Robot", width: 100, dx: 150, dy: -234,
     route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE, CDROBOT], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101" } },
-  { station: "exports", label: "▶ Download", formats: true, width: 100, dx: 150, dy: 46,
+  { station: "exports", label: "Download", width: 100, dx: 150, dy: 46,
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
-  { station: "exports", label: "▶ Email", formats: true, width: 100, dx: 150, dy: -114,
+  // Email = secure download (Exports/index.php:266-271): encrypted 7z, link and password in two emails
+  { station: "exports", label: "Email", width: 100, dx: 150, dy: -114,
     route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { rpacs: "mask", exports: "sevenz" },
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, packaged (ZIP), hospital addresses checked, encrypted (7z with password)" } },
-  // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188)
-  { station: "exports", label: "▶ cPACS", width: 100, dx: -56, dy: -30,   // under the "Exports" name
+  // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188); button under the line
+  { station: "exports", label: "cPACS", width: 100, dx: -120, dy: 34,
     route: [...toExports, ...exportSegs[3].slice(1), ...exportToCpacs], stops: [EXPORT_QUEUE], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, AccessionNumber FIONA..., packaged (ZIP)",
             noassign: "ZIP from Exports unzipped, birth date set to 19000101",
@@ -613,7 +629,7 @@ const LEGEND_VEHICLES = [
   ["truck", "WSI (pathology)"], ["small", "PDF/JPG"], ["zip", "ZIP (Exports)"], ["nifti", "NIfTI (Exports)"], ["sevenz", "encrypted 7z (Email)"],
   ["car", "anonymized (Research PACS)", true],
 ];
-const LEGEND_ICONS = [["📄", "log entry"], ["✉️", "email"], ["💻", "download to the computer"], ["📤", "upload (TSD)"], ["💿", "CD burned"]];
+const LEGEND_ICONS = [["📄", "log entry"], ["✉️", "email"], ["💻", "download to the computer"], ["📤", "upload (secure platform)"], ["💿", "CD burned"]];
 const vehicleLegend = document.getElementById("vehicle-legend");
 const LEGEND_COLOR = "#ced4da";
 for (const [shapeName, text, masked] of LEGEND_VEHICLES) {
@@ -754,15 +770,40 @@ function resetCouplingList() {
   if (requestRays) { requestRays.remove(); requestRays = null; }
 }
 
-// Exports formats (Exports/index.php:170-175, php/createZipFileCmd.php:657): DICOM (PURE, Research PACS format) or NIfTI
-// (converted after anonymization). Project variants RAM-MS, Transpara, Spectroscopy are DICOM too (station description).
-// Clinical PACS and CD Robot get DICOM only (NoAssign unzips and sends DICOM files), so they have no menu.
-let formatMenu = null;                                       // { g, src, timer }
+// Exports: step 1 = format (Exports/index.php:168-175, php/createZipFileCmd.php:657): DICOM (PURE, Research PACS format)
+// or NIfTI (converted after anonymization). Project variants RAM-MS, Transpara, Spectroscopy are DICOM too (station description).
+// The format is required for every destination (js/all.js:538-542).
+// Step 2 = destination (Exports/index.php:180-185): buttons over the lines; Email = secure download.
+let formatMenu = null;                                       // { g, src, timer }: step 1 or step 2
 function closeFormatMenu() {
   if (!formatMenu) return;
   clearTimeout(formatMenu.timer);
   formatMenu.g.remove();
   formatMenu = null;
+}
+function showTargets(src, fmt) {                             // step 2: destination buttons over their lines
+  const [x, y] = point("exports");
+  const g = el("g", { class: "format-menu" }, actionsLayer);
+  for (const t of EXPORT_TARGETS) {
+    const btn = actionButton(x + t.dx, y + t.dy, `▶ ${t.label}`, () => {
+      closeFormatMenu();
+      if (t.platforms) showPlatforms(src, t, fmt, y + t.dy); else sendWithFormat(t, fmt);
+    }, false, t.width);
+    g.appendChild(btn);
+    btn.querySelector("rect").style.stroke = SOURCE_COLORS.exports[2];
+    btn.classList.add("pulse");
+  }
+  formatMenu = { g: g, src: src, timer: setTimeout(closeFormatMenu, 8000) };   // closes itself after 8 s
+}
+function showPlatforms(src, t, fmt, by) {                    // step 3: TSD / SAFE / HUNT Cloud, in place of "Send to..."
+  const g = el("g", { class: "format-menu" }, actionsLayer);
+  for (const p of PLATFORMS) {
+    smallButton(g, p.x, by, `${p.name} (${p.uni})`, () => {
+      closeFormatMenu();
+      sendWithFormat({ ...t, stops: [...t.stops, platformStop(p)] }, fmt);
+    }, p.width);
+  }
+  formatMenu = { g: g, src: src, timer: setTimeout(closeFormatMenu, 8000) };
 }
 function smallButton(parent, x, y, label, onClick, width = 60) {   // low button (menu item)
   const g = el("g", { class: "action small", transform: `translate(${x} ${y})` }, parent);
@@ -776,7 +817,7 @@ function toggleFormatMenu(src, bx, by) {
   if (same) return;                                          // second click on the same button: menu closed
   const g = el("g", { class: "format-menu" }, actionsLayer);
   ["DICOM", "NIfTI"].forEach((fmt, i) => {
-    smallButton(g, bx + src.width / 2 + 38 + i * 66, by, fmt, () => { closeFormatMenu(); sendWithFormat(src, fmt); });
+    smallButton(g, bx + src.width / 2 + 38 + i * 66, by, fmt, () => { closeFormatMenu(); showTargets(src, fmt); });
   });
   formatMenu = { g: g, src: src, timer: setTimeout(closeFormatMenu, 5000) };   // closes itself after 5 s
 }
@@ -801,7 +842,7 @@ const sendButtons = SOURCES.map(src => {
   const bx = src.dx !== undefined ? x + src.dx : x - 22 - src.width / 2;      // default: left of the station
   const by = y + (src.dy || 0);
   const btn = actionButton(bx, by, src.label, () => {
-    if (src.formats) { btn.classList.remove("pulse"); toggleFormatMenu(src, bx, by); return; }   // Exports: choose the format
+    if (src.exportMenu) { btn.classList.remove("pulse"); toggleFormatMenu(src, bx, by); return; }   // Exports: format, then destination
     if (src.coupling && !couplingLoaded) { uploadCouplingList(btn); return; }   // Migrate: coupling list first
     btn.classList.remove("pulse");
     if (src.coupling) {                                       // after Request: the next run starts with a coupling list again

@@ -1,7 +1,7 @@
 # Fiona Metro-Style Simulation - STATIONS
 
 Created: 2026-11-27
-Updated: 2026-11-30
+Updated: 2026-12-01
 Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 Draft. Items marked `?` need checking. Station descriptions shown on click: `STATION_DESC` in `stations.js`.
@@ -25,19 +25,17 @@ Draft. Items marked `?` need checking. Station descriptions shown on click: `STA
 | Exports                     | Fiona module     | pseudonymize + package (ZIP) data from Research PACS           |
 | Duplicate                   | Fiona module     | copy data between projects, new PatientID                      |
 | NoAssign                    | Fiona module     | quarantine -> Clinical PACS; sendTo.php for Exports ZIPs       |
-| TSD                         | external, target | University of Oslo secure storage (upload)                     |
+| Secure platforms            | external, target | TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); user chooses one     |
 | Download                    | target           | ZIP to the user's computer (user clicks Download)              |
 | Email                       | target           | encrypted 7z; link and password in two emails (hospital only)  |
 | CD Robot                    | external, target | burns a CD (gets DICOM files from NoAssign sendTo.php)         |
-| SAFE ?                      | external, target | University of Bergen secure storage (not connected)            |
-| HUNT cloud ?                | external, target | NTNU, sftp (not connected)                                     |
 
 ## Lines (data flows)
 
 1. **Assign line:** MRI / CT / PET -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
 2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE) -> Quarantine -> (Assign line)
 3. **Attach line:** DICOM -> Your files -> Attach -> Assign; WSI, PDF/JPG -> Your files -> Attach -> Research PACS
-4. **Export line:** Research PACS -> Exports (ZIP) -> TSD / Download / Email (7z);
+4. **Export line:** Research PACS -> Exports (DICOM or NIfTI ZIP) -> Secure platforms (TSD / SAFE / HUNT Cloud) / Download / Email (7z);
    Exports (ZIP) -> NoAssign sendTo.php (unzip) -> Clinical PACS / CD Robot (`createZipFileCmd.php:1159-1215`)
 5. **Duplicate line:** Research PACS (project A) -> Duplicate -> Research PACS (project B)
 6. **NoAssign line:** Quarantine -> NoAssign -> Clinical PACS
@@ -45,5 +43,5 @@ Draft. Items marked `?` need checking. Station descriptions shown on click: `STA
 
 ## Open questions
 
-- SAFE, HUNT cloud: how does data get there? (not in any line yet)
+- SAFE, HUNT Cloud: not in the Exports code yet (only TSD, `uploadToTSD`); code update planned
 - Other modules in package: Apply, User, Trace - stations or not?
