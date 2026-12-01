@@ -49,6 +49,7 @@
 // Updated: 2026-11-30 - stop texts come from the vehicle's own stop (veh.stop), so the format shows at TSD and Download
 // Updated: 2026-12-01 - Exports as in the module: one "Export" button, format first (DICOM / NIfTI), then the destination
 // Updated: 2026-12-01 - Secure platforms: "Send to..." then TSD (UiO) / SAFE (UiB) / HUNT Cloud (NTNU)
+// Updated: 2026-12-01 - Migrate study on its own track (migrateLine.segments[1]); Assign/NoAssign buttons at dx +-64
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -234,8 +235,10 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
     logList = [];
     const passes = {};
     let from = 0;
-    for (const p of pts) {
-      if (typeof p !== "string") continue;
+    for (const pt of pts) {
+      // station id, or { at: station, xy: [x, y] } = passes the station on a parallel track (map.js point())
+      const p = typeof pt === "string" ? pt : (!Array.isArray(pt) && pt.at);
+      if (!p) continue;
       passes[p] = (passes[p] || 0) + 1;
       let custom = Array.isArray(lgs[p]) ? lgs[p][passes[p] - 1] : lgs[p];
       let redcapMsg;                                        // own REDCap message: { text, redcap }
@@ -514,8 +517,8 @@ function toNoAssign(station) {                              // the first vehicle
   veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS);
   updateQueue(station);                                     // the next vehicle gets the buttons
 }
-const ASSIGN = { station: "quarantine", label: "Assign ▶", dx: 52, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
-                 alt: { label: "◀ NoAssign", dx: -52, dy: -55, width: 90, onClick: toNoAssign } };
+const ASSIGN = { station: "quarantine", label: "Assign ▶", dx: 64, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
+                 alt: { label: "◀ NoAssign", dx: -64, dy: -55, width: 90, onClick: toNoAssign } };
 const IN_ASSIGN = { quarantine: "selected in Assign" };            // log when the vehicle leaves Quarantine for Assign
 const ASSIGN_ATTACH = { station: "assign", label: "Assign", dx: 0, dy: -112 };  // over the "Assign" name   // DICOM from Attach does not pass Quarantine
 // scanner -> Scanners -> Assign line
@@ -572,7 +575,7 @@ const SOURCES = [
   { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "trailer" },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Assign line
   { station: "migrate", label: "▶ Coupling List", width: 120, dx: 75, dy: 0, coupling: true,   // under the "Migrate" label
-    route: [...importLine.segments[1], ...fromQuarantine], stops: [ANONYM], morphs: MASKED,   // the study starts at cPACS
+    route: migrateLine.segments[1], stops: [ANONYM], morphs: MASKED,   // the study starts at cPACS, own track (Migrate line)
     logs: { assign: { text: "matched in coupling list, transfer request created automatically (populateIncoming.py)",
                       redcap: "populateIncoming.py <-> REDCap: coupling list matched, transfer request saved" } } },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files

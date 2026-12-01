@@ -1,5 +1,6 @@
 // Fiona Metro-Style Simulation - draws the static map (SVG)
 // Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
+// Updated: 2026-12-01 - point(): { at, xy } = point of a parallel track next to a station (Migrate line)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -12,10 +13,10 @@ function el(tag, attrs, parent) {
   return e;
 }
 
-// Station id or [x, y] -> [x, y]
+// Station id, [x, y] or { at: station, xy: [x, y] } (parallel track next to the station) -> [x, y]
 const byId = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 function point(p) {
-  return typeof p === "string" ? [byId[p].x, byId[p].y] : p;
+  return typeof p === "string" ? [byId[p].x, byId[p].y] : p.xy || p;
 }
 
 // Points -> SVG path "d" with rounded corners (radius r).

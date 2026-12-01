@@ -33,6 +33,7 @@
 // Updated: 2026-12-01 - TSD, SAFE, HUNT Cloud as one station "Secure platforms" (id "tsd")
 // Updated: 2026-12-01 - Anonymization at x=760, its REDCap branch joins the Exports branch at 45 degrees; Export line arrow at x=600
 // Updated: 2026-12-01 - Quarantine bigger (r: 16, map.js)
+// Updated: 2026-12-01 - Migrate line: own track for the study, parallel to the Assign line
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -103,8 +104,11 @@ const LINES = [
       ["force", "scanners"],
       ["quadra", [70, 520], [70, 460], "scanners"],
   ]},
-  { id: "migrate", name: "Migrate line (continues on Assign line)", color: "#1565c0", segments: [
-      ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],
+  { id: "migrate", name: "Migrate line", color: "#1565c0", segments: [
+      ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],                 // request (token)
+      // the study: cPACS -> Quarantine -> Assign -> Anonymization -> rPACS, parallel to the Assign line (12 px right / above)
+      [{ at: "cpacs", xy: [380, 48] }, [532, 48], { at: "quarantine", xy: [532, 388] }, { at: "assign", xy: [655, 388] },
+       { at: "anonym", xy: [760, 388] }, [835, 388], [912, 311], { at: "rpacs", xy: [912, 60] }],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
       ["yourfiles", "attach", [405, 585], [470, 585], "assign"],                // DICOM
