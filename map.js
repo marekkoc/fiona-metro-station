@@ -126,7 +126,7 @@ for (const s of STATIONS) {
   if (s.type === "external" || s.type === "open") {
     el("rect", { x: s.x - 14, y: s.y - 14, width: 28, height: 28, rx: 6 }, g);
   } else {
-    el("circle", { cx: s.x, cy: s.y, r: s.type === "step" ? 8 : 12 }, g);
+    el("circle", { cx: s.x, cy: s.y, r: s.r || (s.type === "step" ? 8 : 12) }, g);   // r: own size (Quarantine)
   }
   const lp = LABEL_POS[s.label];
   const lineColor = s.line ? LINES.find(l => l.id === s.line).color : null;

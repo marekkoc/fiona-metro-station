@@ -32,6 +32,7 @@
 // Updated: 2026-11-30 - Email between CD Robot and TSD (y=440)
 // Updated: 2026-12-01 - TSD, SAFE, HUNT Cloud as one station "Secure platforms" (id "tsd")
 // Updated: 2026-12-01 - Anonymization at x=760, its REDCap branch joins the Exports branch at 45 degrees; Export line arrow at x=600
+// Updated: 2026-12-01 - Quarantine bigger (r: 16, map.js)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -70,7 +71,7 @@ const STATIONS = [
     redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "rightup",
     redcap: "Migrate <-> REDCap: coupling list searched" },     // steps: vehicles.js MIGRATE
-  { id: "quarantine", name: "Quarantine",        type: "step",     x: 520,  y: 400, label: "belowright",
+  { id: "quarantine", name: "Quarantine",        type: "step",     x: 520,  y: 400, r: 16, label: "belowright",
     log: "received, stored in quarantine" },
   { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 655,  y: 400, label: "abovehigh",
     log: "assigned to project, participant and event",
