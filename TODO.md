@@ -1,7 +1,7 @@
 # Fiona Metro-Style Simulation - TODO
 
 Created: 2026-11-27
-Updated: 2026-11-30
+Updated: 2026-12-01
 Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 ## To do
@@ -10,7 +10,6 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 ## To consider
 
-- [ ] SAFE, HUNT cloud: how does data get there?
 - [ ] Apply, User, Trace: stations or not?
 - [ ] Attach: Log in also for DICOM and WSI
 - [ ] Vehicles on the road keep distance
