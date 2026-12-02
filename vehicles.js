@@ -58,6 +58,7 @@
 // Updated: 2026-12-02 - waiting buttons: own clear colours for yellow, lime, pink (BUTTON_COLORS)
 // Updated: 2026-12-02 - Speed x (0.5-4): all speeds and waiting times of the simulation
 // Updated: 2026-12-02 - Speed: predefined values (SPEEDS) with arrows
+// Updated: 2026-12-02 - Animation (ANIMATION.md): random sources, buttons pressed automatically (autoPress, autoTick)
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -593,6 +594,8 @@ function updateQueue(station) {
     q.button.querySelector("rect").style.stroke = strongColor(q.list[0].color);   // border = colour family of the vehicle it releases
     q.button.classList.add("pulse", "needs-action");                  // thick, pulsing border: user action needed
     buttonRays(q.button, q.list[0].color);                            // rays like "Request"
+    autoPress(q.alt && Math.random() < AUTO_NOASSIGN ? q.alt : q.button,   // Animation: Assign about 80 %, NoAssign about 20 %
+              station === PARKING.station ? autoQuarantineDelay() : AUTO_PRESS);   // Quarantine: slower, the parking fills up
   }
 }
 
@@ -875,10 +878,12 @@ function uploadCouplingList(btn) {
       btn.querySelector("text").style.fontSize = "";
       btn.classList.add("pulse", "needs-action");            // thick pulsing border: the user's turn at Migrate
       requestRays = buttonRays(btn, COUPLING_COLOR);
+      autoPress(btn);                                        // Animation: Request
     }, true, 180);
     couplingButton.querySelector("rect").style.stroke = COUPLING_COLOR;
     couplingButton.classList.add("pulse", "needs-action");
     buttonRays(couplingButton, COUPLING_COLOR);                // rays like "Request"
+    autoPress(couplingButton);                                 // Animation: Upload Coupling List
   }
   requestAnimationFrame(fly);
 }
@@ -985,6 +990,7 @@ function showTargets(src, fmt) {                             // step 2: destinat
     btn.classList.add("pulse");
   }
   formatMenu = { g: g, src: src, timer: setTimeout(closeFormatMenu, 8000) };   // closes itself after 8 s
+  autoPressRandom(g);                                        // Animation: a random target
 }
 function showPlatforms(src, t, fmt, by) {                    // step 3: TSD / SAFE / HUNT Cloud, in place of "Send to..."
   const g = el("g", { class: "format-menu" }, actionsLayer);
@@ -995,6 +1001,7 @@ function showPlatforms(src, t, fmt, by) {                    // step 3: TSD / SA
     }, p.width);
   }
   formatMenu = { g: g, src: src, timer: setTimeout(closeFormatMenu, 8000) };
+  autoPressRandom(g);                                        // Animation: a random platform
 }
 function smallButton(parent, x, y, label, onClick, width = 60) {   // low button (menu item)
   const g = el("g", { class: "action small", transform: `translate(${x} ${y})` }, parent);
@@ -1011,6 +1018,7 @@ function toggleFormatMenu(src, bx, by) {
     smallButton(g, bx + src.width / 2 + 38 + i * 66, by, fmt, () => { closeFormatMenu(); showTargets(src, fmt); });
   });
   formatMenu = { g: g, src: src, timer: setTimeout(closeFormatMenu, 5000) };   // closes itself after 5 s
+  autoPressRandom(g);                                        // Animation: a random format
 }
 // the format in the texts of the stops: "ZIP" -> "NIfTI ZIP" / "DICOM ZIP", icon captions "ZIP" -> the format
 function formatStop(stop, fmt) {
@@ -1054,6 +1062,108 @@ const sendButtons = SOURCES.map(src => {
   return btn;
 });
 
+// Animation (ANIMATION.md): random sources, waiting buttons pressed automatically.
+// It presses the same buttons as the user (click event), so all the rest works as with manual clicks.
+const AUTO_WEIGHTS = { skyra: 3, force: 3, quadra: 3, cpacs: 3, exports: 1.5,     // how often each source is chosen
+                       dicom: 1, wsi: 1, pdfjpg: 1, duplicate: 1, migrate: 0.5 };
+const AUTO_TO_QUARANTINE = ["skyra", "force", "quadra", "cpacs", "migrate"];     // brake: not when 3 wait before the parking
+const AUTO_NOASSIGN = 0.2;                                    // Quarantine: NoAssign about 20 %, Assign about 80 %
+const AUTO_PRESS = 0.6;                                       // seconds (divided by Speed) before a button is pressed
+// Quarantine: the "user" answers slower and unevenly, so the number of vehicles on the parking changes:
+// usually after 1-4 s, sometimes (25 %) a break of 6-12 s (all divided by Speed)
+const AUTO_QUARANTINE = { min: 1, max: 4, breakChance: 0.25, breakMin: 6, breakMax: 12 };
+function autoQuarantineDelay() {
+  const a = AUTO_QUARANTINE, brk = Math.random() < a.breakChance;
+  const [lo, hi] = brk ? [a.breakMin, a.breakMax] : [a.min, a.max];
+  return lo + Math.random() * (hi - lo);
+}
+const AUTO_COUNTS = [5, 10, 20, 50, Infinity];                // Vehicles spin box
+let autoOn = false, autoSent = 0, autoTimer = null, autoCountIdx = 1;
+const autoBox = document.getElementById("auto");
+const autoCountOut = document.getElementById("auto-count");
+const autoUp = document.getElementById("auto-up"), autoDown = document.getElementById("auto-down");
+
+// Press a button like the user: short flash, then a click; only while the animation is on
+function autoPress(btn, delay = AUTO_PRESS) {
+  if (!autoOn || !btn) return;
+  const gen = generation;
+  setTimeout(() => {
+    if (!autoOn || gen !== generation || !btn.isConnected) return;
+    btn.classList.add("auto-press");
+    setTimeout(() => {
+      btn.classList.remove("auto-press");
+      if (autoOn && gen === generation && btn.isConnected) btn.dispatchEvent(new MouseEvent("click"));
+    }, 150);
+  }, delay * 1000 / speed);
+}
+function autoPressRandom(menu) {                              // a random button of a menu (Exports: format, target, platform)
+  const buttons = menu.querySelectorAll(".action");
+  if (buttons.length) autoPress(buttons[Math.floor(Math.random() * buttons.length)]);
+}
+
+// Sources allowed now: brake before the parking, Migrate and Exports only when their previous run is over
+function autoAllowed(src) {
+  if (AUTO_TO_QUARANTINE.includes(src.station) && PARK.waiting.length >= 3) return false;
+  if (src.coupling && (couplingBusy || couplingLoaded)) return false;
+  if (src.exportMenu && formatMenu) return false;
+  return true;
+}
+
+// One step: send from a random source (weights), next step after a random 0.8-2.5 s (divided by Speed).
+// After N vehicles: no more sending; the checkbox clears itself when the map is empty.
+function autoTick() {
+  autoTimer = null;
+  if (!autoOn) return;
+  if (autoSent >= AUTO_COUNTS[autoCountIdx]) {
+    if (allVehicles.size === 0 && !couplingBusy && !couplingLoaded && !formatMenu) { stopAnimation(); return; }
+    autoTimer = setTimeout(autoTick, 500);                   // the last vehicles are still on their way
+    return;
+  }
+  const options = [];
+  SOURCES.forEach((src, i) => { const w = AUTO_WEIGHTS[src.station] || 0; if (w && autoAllowed(src)) options.push([i, w]); });
+  if (options.length) {
+    let r = Math.random() * options.reduce((sum, [, w]) => sum + w, 0);
+    const [i] = options.find(([, w]) => (r -= w) < 0) || options[options.length - 1];
+    autoPress(sendButtons[i], 0);
+    autoSent++;
+  }
+  autoTimer = setTimeout(autoTick, (0.8 + Math.random() * 1.7) * 1000 / speed);
+}
+
+function stopAnimation() {
+  autoOn = false;
+  autoBox.checked = false;
+  clearTimeout(autoTimer);
+  autoTimer = null;
+}
+
+autoBox.addEventListener("change", () => {
+  if (!autoBox.checked) { stopAnimation(); return; }
+  autoOn = true;
+  autoSent = 0;
+  // buttons already waiting for the user are pressed too
+  for (const st in queues) {
+    const q = queues[st];
+    if (q.button) autoPress(q.alt && Math.random() < AUTO_NOASSIGN ? q.alt : q.button,
+                            st === PARKING.station ? autoQuarantineDelay() : AUTO_PRESS);
+  }
+  if (couplingButton) autoPress(couplingButton);
+  autoTick();
+});
+autoBox.checked = false;                                      // the browser may remember the checkbox after reload
+
+// Vehicles spin box: predefined values, like Speed
+function setAutoCount(i) {
+  autoCountIdx = Math.min(AUTO_COUNTS.length - 1, Math.max(0, i));
+  const n = AUTO_COUNTS[autoCountIdx];
+  autoCountOut.textContent = isFinite(n) ? n : "∞";
+  autoUp.disabled = autoCountIdx === AUTO_COUNTS.length - 1;
+  autoDown.disabled = autoCountIdx === 0;
+}
+autoUp.addEventListener("click", () => setAutoCount(autoCountIdx + 1));
+autoDown.addEventListener("click", () => setAutoCount(autoCountIdx - 1));
+setAutoCount(autoCountIdx);
+
 // Reset: remove all vehicles and queues, clear the log board, start numbering from 1
 document.getElementById("reset").addEventListener("click", () => {
   for (const veh of allVehicles) { veh.removed = true; veh.g.remove(); veh.path.remove(); }
@@ -1077,4 +1187,5 @@ document.getElementById("reset").addEventListener("click", () => {
   sendButtons.forEach(btn => btn.classList.add("pulse"));
   resetCouplingList();
   closeFormatMenu();
+  stopAnimation();                                           // Animation off
 });

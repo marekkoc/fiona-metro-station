@@ -96,6 +96,7 @@
     .spin { display: inline-flex; flex-direction: column; }
     .spin button { font-size: 9px; line-height: 1; padding: 1px 6px; border: 1px solid #adb5bd; background: #f8f9fa; cursor: pointer; }
     .spin button:disabled { opacity: 0.35; cursor: default; }
+    .action.auto-press rect { fill: #fab005; }   /* Animation: flash of an automatic click */
     .hide-info #info, .hide-legend #legend-panel { display: none; }
     .hide-legend #map-col { width: 100%; }   /* legend hidden: the map column takes the whole row */
     /* legend column on the right: lists one under the other, framed like the description panel */
@@ -143,6 +144,8 @@
       <label><input type="checkbox" id="show-info" checked> Show description</label>
       <label><input type="checkbox" id="show-legend" checked> Show legend</label>
       <span class="speed-box">Speed <span id="speed" class="speed-value">1×</span><span class="spin"><button type="button" id="speed-up" aria-label="faster">▲</button><button type="button" id="speed-down" aria-label="slower">▼</button></span></span>
+      <label><input type="checkbox" id="auto"> Animation</label>
+      <span class="speed-box">Vehicles <span id="auto-count" class="speed-value">10</span><span class="spin"><button type="button" id="auto-up" aria-label="more">▲</button><button type="button" id="auto-down" aria-label="fewer">▼</button></span></span>
     </p>
     <p id="coords">x: –, y: –</p>
   </div>

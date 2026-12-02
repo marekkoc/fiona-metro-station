@@ -4,7 +4,7 @@ Created: 2026-12-02
 Updated: 2026-12-02
 Created with: Claude Opus 5.5 (claude-opus-5-5), effort: medium
 
-Status: agreed 2026-12-02, not implemented yet.
+Status: agreed and implemented 2026-12-02 (`vehicles.js`: AUTO_WEIGHTS, AUTO_QUARANTINE, autoPress, autoTick).
 
 ## Controls (menu, top right of the map)
 
@@ -41,3 +41,5 @@ Exact weights: set in code (one table), easy to change.
   The viewer sees where a user would have to act.
 - Applies to: Assign / NoAssign, Log in (PDF/JPG), Download, Upload Coupling List, Request, Exports menu (format, target, platform).
 - Quarantine choice: Assign about 80 %, NoAssign about 20 %.
+- Quarantine is slower and uneven (like in Fiona, studies wait there): usually 1-4 s, sometimes (25 %) a break of 6-12 s
+  (divided by Speed), so the number of vehicles on the parking changes. Other buttons: 0.6 s.
