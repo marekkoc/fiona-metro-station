@@ -891,8 +891,9 @@ for (const [shapeName, text, masked] of LEGEND_VEHICLES) {
   const li = document.createElement("li");
   const families = [["scanners", "scanners"], ["cpacs", "Clinical PACS"], ["dicom", "Your files"], ["migrate", "Migrate"],
                     ["duplicate", "Duplicate"], ["exports", "Exports"]];
-  li.innerHTML = "colour = source: " + families.map(([id, name]) =>
-    `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 6px;background:${SOURCE_COLORS[id][3]}"></span>${name}`).join("");
+  li.className = "legend-colours";                           // wraps in the narrow legend column (index.html)
+  li.innerHTML = "<span>colour = source:</span>" + families.map(([id, name]) =>
+    `<span class="pair"><span class="sw" style="background:${SOURCE_COLORS[id][3]}"></span>${name}</span>`).join("");
   vehicleLegend.appendChild(li);
 }
 { // REDCap message: the same envelope as on the REDCap line
