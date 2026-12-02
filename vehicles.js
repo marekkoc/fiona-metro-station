@@ -61,6 +61,7 @@
 // Updated: 2026-12-02 - Animation (ANIMATION.md): random sources, buttons pressed automatically (autoPress, autoTick)
 // Updated: 2026-12-02 - anonymization in the band: NoAssign and Attach stops and stripes at anonym_noassign, anonym_attach
 // Updated: 2026-12-02 - legend: waiting vehicle, button, progress ring, request token, colours of the sources
+// Updated: 2026-12-02 - parking full: vehicles wait before the lot edge (lotEntryAt), not on the parked vehicles
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -292,7 +293,8 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
     veh.path = path;
     driven = 0;
     stopList = sts
-      .map(s => ({ ...s, at: Math.max(lengthAt(path, total, s.station) - STOP_GAP, 0) }))
+      .map(s => ({ ...s, at: s.parking ? Math.max(lotEntryAt(path, total) - 6, 0)     // parking: stop before the lot edge
+                                       : Math.max(lengthAt(path, total, s.station) - STOP_GAP, 0) }))
       .sort((a, b) => a.at - b.at);
     logList = [];
     const passes = {};
@@ -504,6 +506,15 @@ const PARK = { xy: parkingSlots(), slots: parkingSlots().map(() => null), waitin
 const PARK_TIME = 0.7;            // seconds in the slot (ring) before Assign / NoAssign or leaving
 const PARK_MOVE = 0.4;            // seconds to drive into / out of the slot
 
+// Distance along the path where it enters the parking lot (first point inside the lot); vehicles wait before it
+function lotEntryAt(path, total) {
+  const P = PARKING;
+  for (let len = 0; len <= total; len += 2) {
+    const p = path.getPointAtLength(len);
+    if (p.x >= P.x && p.x <= P.x + P.w && p.y >= P.y && p.y <= P.y + P.h) return len;
+  }
+  return total;
+}
 // Distance along the path where it leaves the parking lot (first point outside the lot after "from")
 function lotExitAt(path, total, from) {
   const P = PARKING;

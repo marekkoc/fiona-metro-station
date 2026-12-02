@@ -19,6 +19,7 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 - [ ] Apply, User, Trace: stations or not?
 - [ ] Attach: Log in also for DICOM and WSI
 - [ ] Vehicles on the road keep distance
+- [ ] Parking: vehicles arriving from several sides at once can stop on the lot (jam); when the lot is full they wait before it (lotEntryAt, OK)
 - [ ] Short stop of all vehicles after a button click (also in 1f2f53e, not Bootstrap, not rays); suspect: `lengthAt` every 2 px in `vehicles.js:70-78`
 - [ ] Module areas: rectangle in the module colour (bold border, transparent fill, name inside); trial on NoAssign first, corners from key C
 - [ ] Zoom: detailed simulation of each module
