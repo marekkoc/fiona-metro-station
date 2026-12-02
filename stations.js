@@ -42,6 +42,7 @@
 // Updated: 2026-12-02 - new layout left -> right: cPACS top left, rPACS top right, Exports fan on the right
 // Updated: 2026-12-02 - cPACS and rPACS bigger (170 x 70, 18 px); two arrows near (400, 430) apart (ARROW_AT)
 // Updated: 2026-12-02 - cPACS and rPACS taller upwards (up: 30); arrows moved off the crossings (ARROW_AT)
+// Updated: 2026-12-02 - Migrate name to the right; Duplicate and the Migrate band (y=260) lower
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -92,7 +93,7 @@ const STATIONS = [
   { id: "wsi",        name: "WSI",               type: "external", x: 170, y: 730, label: "overbutton" },
   { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 170, y: 790, label: "overbutton" },
   // inside Fiona, left part
-  { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 420, y: 190, label: "rightup",
+  { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 420, y: 190, label: "right",
     redcap: "Migrate <-> REDCap: coupling list searched" },     // steps: vehicles.js MIGRATE
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",  x: 400, y: 290, label: "above",
     anon: { x: 379, y: 290, dir: "l", types: ["meta", "image"], labelAt: [226, 324] },   // touching NoAssign, on the route to cPACS; workflowFionaAnalyzer.php:283 rewritepixel, :299 anonymize
@@ -109,10 +110,10 @@ const STATIONS = [
   { id: "anonym",     name: "Anonymization",     type: "step",     x: 960, y: 430, label: "above",     // steps: vehicles.js ANONYM
     anon: { x: 951, y: 430, types: ["meta", "image"], replace: true } },   // anonymizeAndSend.py: anonymize, rewritepixel
   // Migrate studies: Quarantine -> anonymizeAndSend.py -> rPACS, not through Assign (populateIncoming.py assigns them)
-  { id: "anonym_migrate", name: "Anonymization", type: "step",     x: 800, y: 230, label: "above",
-    anon: { x: 791, y: 230, types: ["meta", "image"], replace: true } },
+  { id: "anonym_migrate", name: "Anonymization", type: "step",     x: 800, y: 260, label: "above",
+    anon: { x: 791, y: 260, types: ["meta", "image"], replace: true } },
   // inside Fiona, right part
-  { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate", x: 1000, y: 180, label: "overbutton",
+  { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate", x: 1000, y: 210, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
   { id: "exports",    name: "Exports",           type: "module", line: "export",    x: 1210, y: 570, label: "aboveright",
     redcap: "Exports <-> REDCap: project and participant IDs read" },
@@ -139,9 +140,9 @@ const LINES = [
   ]},
   { id: "migrate", name: "Migrate line", color: "#1565c0", segments: [
       ["migrate", [420, 92], { at: "cpacs", xy: [120, 92] }],                   // request (token)
-      // the study: cPACS -> Quarantine (down at x=572, out at x=596) -> own Anonymization (y=230) -> rPACS
-      [{ at: "cpacs", xy: [120, 68] }, [572, 68], { at: "quarantine", xy: [572, 430] }, [596, 430], [596, 230],
-       "anonym_migrate", [1130, 230], { at: "rpacs", xy: [1130, 80] }],
+      // the study: cPACS -> Quarantine (down at x=572, out at x=596) -> own Anonymization (y=260) -> rPACS
+      [{ at: "cpacs", xy: [120, 68] }, [572, 68], { at: "quarantine", xy: [572, 430] }, [596, 430], [596, 260],
+       "anonym_migrate", [1130, 260], { at: "rpacs", xy: [1130, 80] }],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
       ["yourfiles", "attach", [430, 650], [760, 650], [760, 470], "assign"],    // DICOM
