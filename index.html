@@ -90,6 +90,12 @@
                background: rgba(255,255,255,.9); border: 1px solid #dee2e6; border-radius: 6px; }
     .toggles input { accent-color: #757575; }
     .toggles { display: flex; flex-direction: column; gap: 2px; }
+    /* Speed: predefined values (vehicles.js SPEEDS), arrows always visible */
+    .speed-box { display: flex; align-items: center; gap: 6px; }
+    .speed-value { min-width: 3em; text-align: center; border: 1px solid #adb5bd; border-radius: 4px; padding: 0 4px; background: #fff; }
+    .spin { display: inline-flex; flex-direction: column; }
+    .spin button { font-size: 9px; line-height: 1; padding: 1px 6px; border: 1px solid #adb5bd; background: #f8f9fa; cursor: pointer; }
+    .spin button:disabled { opacity: 0.35; cursor: default; }
     .hide-info #info, .hide-legend #legend-panel { display: none; }
     .hide-legend #map-col { width: 100%; }   /* legend hidden: the map column takes the whole row */
     /* legend column on the right: lists one under the other, framed like the description panel */
@@ -136,6 +142,7 @@
       <label><input type="checkbox" id="show-redcap" checked> Show REDCap</label>
       <label><input type="checkbox" id="show-info" checked> Show description</label>
       <label><input type="checkbox" id="show-legend" checked> Show legend</label>
+      <span class="speed-box">Speed <span id="speed" class="speed-value">1×</span><span class="spin"><button type="button" id="speed-up" aria-label="faster">▲</button><button type="button" id="speed-down" aria-label="slower">▼</button></span></span>
     </p>
     <p id="coords">x: –, y: –</p>
   </div>

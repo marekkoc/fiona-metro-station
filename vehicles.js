@@ -56,6 +56,8 @@
 // Updated: 2026-12-02 - icons of stations left of Fiona (CD Robot) fly to the left (fly-left)
 // Updated: 2026-12-02 - waiting buttons: strong colour (strongColor), 8 thick rays
 // Updated: 2026-12-02 - waiting buttons: own clear colours for yellow, lime, pink (BUTTON_COLORS)
+// Updated: 2026-12-02 - Speed x (0.5-4): all speeds and waiting times of the simulation
+// Updated: 2026-12-02 - Speed: predefined values (SPEEDS) with arrows
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -67,6 +69,22 @@
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
+// Simulation speed (Speed in index.html): multiplies all speeds and divides all waiting times (stops, rings, events)
+// Predefined values, changed with the arrows; no typing
+const SPEEDS = [0.5, 1, 1.5, 2, 3, 4];
+let speedIdx = 1, speed = 1;
+const speedOut = document.getElementById("speed");
+const speedUp = document.getElementById("speed-up"), speedDown = document.getElementById("speed-down");
+function setSpeed(i) {
+  speedIdx = Math.min(SPEEDS.length - 1, Math.max(0, i));
+  speed = SPEEDS[speedIdx];
+  speedOut.textContent = speed + "×";
+  speedUp.disabled = speedIdx === SPEEDS.length - 1;          // no more at the ends of the list
+  speedDown.disabled = speedIdx === 0;
+}
+speedUp.addEventListener("click", () => setSpeed(speedIdx + 1));
+speedDown.addEventListener("click", () => setSpeed(speedIdx - 1));
+setSpeed(speedIdx);
 const STOP_GAP = 22;                                 // vehicle stops this many px before the station
 const vehiclesLayer = el("g", { class: "vehicles" }, svg);
 svg.insertBefore(vehiclesLayer, stationsLayer);              // vehicles drive "into" stations (under them)
@@ -322,7 +340,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
 
     // Quarantine parking: driving into / out of the slot, standing in the slot, released (Assign or automatic)
     if (anim) {
-      anim.t += dt;
+      anim.t += dt * speed;
       const k = Math.min(anim.t / anim.dur, 1);
       setXY([anim.from[0] + (anim.to[0] - anim.from[0]) * k, anim.from[1] + (anim.to[1] - anim.from[1]) * k], anim.angle);
       if (k >= 1) { const then = anim.then; anim = null; then(); }
@@ -342,7 +360,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
     }
 
     if (veh.mode === "drive") {
-      driven += dt * SPEED;
+      driven += dt * SPEED * speed;
 
       // reached the end of the queue at the next stop: join the queue
       const next = stopList[0];
@@ -390,7 +408,7 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
       // in the queue: move up when the vehicles in front have left
       const q = queues[veh.stop.station];
       const target = veh.stop.at - QUEUE_SPACING * q.list.indexOf(veh);
-      if (driven < target) driven = Math.min(target, driven + dt * SPEED);
+      if (driven < target) driven = Math.min(target, driven + dt * SPEED * speed);
     }
 
     place(driven);
@@ -453,11 +471,11 @@ function sendEnvelope(station, msg, number, color, caption = "", onBack = null) 
   if (cap) cap.textContent = caption;
 
   const gen = generation;
-  let start = null, arrived = false;
+  let d = 0, last = null, arrived = false;                  // d: 0..total: there, total..2*total: back
   function step(time) {
     if (gen !== generation) return;                         // Reset
-    if (start === null) start = time;
-    const d = (time - start) / 1000 * ENVELOPE_SPEED;       // 0..total: there, total..2*total: back
+    if (last !== null) d += (time - last) / 1000 * ENVELOPE_SPEED * speed;
+    last = time;
     if (d >= 2 * total) { g.remove(); path.remove(); if (onBack) onBack(); return; }
     if (!arrived && d >= total) {
       arrived = true;
@@ -503,6 +521,7 @@ function lotEdgeToward([tx, ty]) {
 
 // Small ring around a parked vehicle: fills up in "seconds", then calls done()
 function parkRing([x, y], color, seconds, done) {
+  seconds /= speed;                                          // simulation speed
   const r = 16, c = 2 * Math.PI * r;
   const ring = el("circle", { cx: x, cy: y, r: r, class: "ring", stroke: color, style: "stroke-width: 3",
                               "stroke-dasharray": c, "stroke-dashoffset": c, transform: `rotate(-90 ${x} ${y})` }, actionsLayer);
@@ -593,7 +612,7 @@ function processNext(station) {
       if (gen !== generation) return;
       if (icon && icon.startsWith("redcap:")) sendEnvelope(icon.slice(7), text, veh.number, veh.color, caption);
       else logEntry(station, text, veh.number, veh.color, icon || "📄", caption);
-    }, sec * 1000);
+    }, sec * 1000 / speed);
   }
 
   // the vehicle goes on after the ring and after the last event
@@ -604,12 +623,13 @@ function processNext(station) {
       if (gen !== generation) return;                        // Reset
       q.busy = false;
       releaseFirst(station);                                 // starts the next one
-    }, extra * 1000);
+    }, extra * 1000 / speed);
   });
 }
 
 // Progress ring around the station: fills up in "seconds", then calls done()
 function runRing(station, q, color, seconds, done) {
+  seconds /= speed;                                          // simulation speed
   const [sx, sy] = point(station);
   const c = 2 * Math.PI * RING_R;
   q.ring = el("circle", {
@@ -834,11 +854,11 @@ function uploadCouplingList(btn) {
   el("text", { x: 0, y: 0, "text-anchor": "middle", "font-size": 26 }, couplingIcon).textContent = "📄";
   el("text", { x: 0, y: -26, "text-anchor": "middle", class: "envelope-caption" }, couplingIcon).textContent = "subject list (csv)";
   const gen = generation, FLY = 1.5;
-  let start = null;
+  let t = 0, last = null;
   function fly(time) {
     if (gen !== generation) return;                          // Reset
-    if (start === null) start = time;
-    const t = Math.min(1, (time - start) / 1000 / FLY);
+    if (last !== null) t = Math.min(1, t + (time - last) / 1000 / FLY * speed);
+    last = time;
     couplingIcon.setAttribute("transform", `translate(${fx + (tx - 5 - fx) * t} ${fy - 10 + (ty + 44 - fy + 10) * t})`);   // ends at (650, 444), under the button
     if (t < 1) { requestAnimationFrame(fly); return; }
     // at Assign: the user uploads the file
@@ -866,7 +886,7 @@ function uploadCouplingList(btn) {
 const TOKEN_SPEED = 80;                                      // pixels per second (slow: the caption "request" can be read)
 function migrateRequest(src) {
   const gen = generation, c = COUPLING_COLOR;
-  const later = (sec, fn) => setTimeout(() => { if (gen === generation) fn(); }, sec * 1000);
+  const later = (sec, fn) => setTimeout(() => { if (gen === generation) fn(); }, sec * 1000 / speed);
   sendEnvelope("migrate", "Migrate <-> REDCap: subject list (coupling list) searched", null, c, "subject list", () => {
     logEntry("migrate", "subject list received from REDCap", null, c);
     later(0.3, () => logEntry("migrate", "study found in Clinical PACS", null, c));
@@ -878,11 +898,11 @@ function migrateRequest(src) {
       const tok = el("g", { class: "token" }, actionsLayer);
       el("circle", { r: 7, fill: c, stroke: "#212529", "stroke-width": 1.5 }, tok);
       el("text", { y: -12, "text-anchor": "middle", class: "envelope-caption" }, tok).textContent = "request";
-      let start = null;
+      let d = 0, last = null;
       function step(time) {
         if (gen !== generation) { tok.remove(); path.remove(); return; }   // Reset
-        if (start === null) start = time;
-        const d = (time - start) / 1000 * TOKEN_SPEED;
+        if (last !== null) d += (time - last) / 1000 * TOKEN_SPEED * speed;
+        last = time;
         if (d >= total) {
           tok.remove(); path.remove();
           sendVehicle(src.route, src.station, src.stops, src.logs, src.shape, src.noRedcap, src.morphs);   // study leaves cPACS
