@@ -3,6 +3,8 @@
 // Updated: 2026-12-01 - point(): { at, xy } = point of a parallel track next to a station (Migrate line)
 // Updated: 2026-12-02 - anonymization circles (ANON_TYPES, field anon in stations.js) and their legend entries
 // Updated: 2026-12-02 - Quarantine parking lot (PARKING, parkingSlots), drawn instead of the station circle
+// Updated: 2026-12-02 - new layout: anonymization circles to the left (dir "l"), sharp lines (REDCap)
+// Updated: 2026-12-02 - big stations: own size and font (w, h, font)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -53,7 +55,7 @@ el("rect", { width: 3, height: 6, fill: "rgba(33, 37, 41, 0.45)" }, stripes);
 const linesLayer = el("g", {}, svg);
 for (const line of LINES) {
   for (const seg of line.segments) {
-    const d = pathD(seg);
+    const d = pathD(seg, line.sharp ? 0 : CORNER_RADIUS);    // sharp: bends without arcs (REDCap)
     el("path", {
       d: d, class: "line-" + line.id, fill: "none", stroke: line.color, "stroke-width": 8,
       "stroke-linejoin": "round", "stroke-linecap": "round",
@@ -128,7 +130,7 @@ const LABEL_POS = {
   abovehigh:  { dx: 0,   dy: -50, anchor: "middle" },   // Assign: over the station, higher than the Anonymization name
   belowleft:  { dx: -14, dy: 30,  anchor: "end" },
   belowright: { dx: 10,  dy: 30,  anchor: "start" },
-  belowparking: { dx: -10, dy: 90, anchor: "middle" },  // Quarantine: under the parking lot
+  belowparking: { dx: 0,   dy: 85, anchor: "middle" },  // Quarantine: under the parking lot, between the Assign / NoAssign buttons
 };
 
 // Anonymization circles on the route: first centre at (x, y), the next one to the right (dir "h") or up (dir "v");
@@ -140,7 +142,7 @@ function drawAnonCircles(parent, { x, y, dir = "h", types, labelAt }) {
     const a = ANON_TYPES[t];
     if (i > 0) {
       const step = ANON_TYPES[types[i - 1]].r + a.r;         // the circles touch
-      if (dir === "v") cy -= step; else cx += step;
+      if (dir === "v") cy -= step; else if (dir === "l") cx -= step; else cx += step;
     }
     el("circle", { cx: cx, cy: cy, r: a.r, class: "anon", style: `fill: ${a.color}; stroke: #212529; stroke-width: 2` }, parent);
   });
@@ -152,8 +154,10 @@ for (const s of STATIONS) {
   if (s.big) {
     // Big "main station": name inside the box
     g.classList.add("big");
-    el("rect", { x: s.x - 62, y: s.y - 22, width: 124, height: 44, rx: 10 }, g);
+    const w = s.w || 124, h = s.h || 44;                    // own size (cPACS, rPACS: large systems)
+    el("rect", { x: s.x - w / 2, y: s.y - h / 2, width: w, height: h, rx: 10 }, g);
     const t = el("text", { x: s.x, y: s.y + 5, "text-anchor": "middle" }, g);
+    if (s.font) t.style.fontSize = s.font + "px";
     t.textContent = s.name;
     continue;
   }

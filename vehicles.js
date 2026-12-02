@@ -52,6 +52,8 @@
 // Updated: 2026-12-02 - Migrate study: Quarantine -> own Anonymization (ANONYM_MIGRATE) -> rPACS, not through Assign
 // Updated: 2026-12-02 - Quarantine parking: 6 slots (PARK), drive in, 0.7 s ring, wait for Assign / NoAssign (Migrate leaves by itself)
 // Updated: 2026-12-02 - parking exit straight to where the road leaves the lot (lotExitAt, lotEdgeToward), no U-turn
+// Updated: 2026-12-02 - new layout left -> right: button positions (Quarantine buttons under the lot, Exports targets, platforms)
+// Updated: 2026-12-02 - icons of stations left of Fiona (CD Robot) fly to the left (fly-left)
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -404,9 +406,13 @@ function logEntry(station, text, number, color, iconText = "📄", caption = "")
   const s = byId[station];
 
   // icon at the station (with an optional caption over it), disappears after the animation
-  const icon = el("g", { class: "flash flash-" + station + (iconText === "📄" ? "" : " fly-right") }, flashLayer);
-  el("text", { x: s.x + 16, y: s.y - 14 }, icon).textContent = iconText;
-  if (caption) el("text", { x: s.x + 29, y: s.y - 40, class: "flash-caption", "text-anchor": "middle" }, icon).textContent = caption;
+  const left = s.x < FIONA_ZONE.x;                                       // out of Fiona: CD Robot is on the left
+  const fly = left ? " fly-left" : " fly-right";
+  // left: under the station square (centred), not over it (the cPACS Send button is there)
+  const ix = left ? s.x - 13 : s.x + 16, iy = left ? s.y + 62 : s.y - 14;
+  const icon = el("g", { class: "flash flash-" + station + (iconText === "📄" ? "" : fly) }, flashLayer);
+  el("text", { x: ix, y: iy }, icon).textContent = iconText;
+  if (caption) el("text", { x: ix + 13, y: iy - 26, class: "flash-caption", "text-anchor": "middle" }, icon).textContent = caption;
   setTimeout(() => icon.remove(), 3000);   // same time as the CSS animation
 
   // row on the board
@@ -434,7 +440,7 @@ let generation = 0;                                          // changes on Reset
 function sendEnvelope(station, msg, number, color, caption = "", onBack = null) {
   const pts = REDCAP_ROUTES[station];
   if (!pts) return;
-  const path = el("path", { d: pathD(pts), fill: "none", stroke: "none" }, envelopesLayer);
+  const path = el("path", { d: pathD(pts, 0), fill: "none", stroke: "none" }, envelopesLayer);   // sharp, like the REDCap line
   const total = path.getTotalLength();
 
   const g = el("g", { class: "envelope" }, envelopesLayer);
@@ -646,10 +652,10 @@ function toNoAssign(station) {                              // the first vehicle
   veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS, [], { noassign: "mask" }, [ANONYM_NOASSIGN]);   // anonymized in NoAssign (workflowFionaAnalyzer.php:283, :299)
   updateQueue(station);                                     // the next vehicle gets the buttons
 }
-const ASSIGN = { station: "quarantine", parking: true, label: "Assign ▶", dx: 64, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
-                 alt: { label: "◀ NoAssign", dx: -64, dy: -55, width: 90, onClick: toNoAssign } };
+const ASSIGN = { station: "quarantine", parking: true, label: "Assign ▶", dx: 100, dy: 80, startLog: "in quarantine, waiting for Assign or NoAssign",
+                 alt: { label: "◀ NoAssign", dx: -100, dy: 80, width: 90, onClick: toNoAssign } };   // under the parking lot
 const IN_ASSIGN = { quarantine: "selected in Assign" };            // log when the vehicle leaves Quarantine for Assign
-const ASSIGN_ATTACH = { station: "assign", label: "Assign", dx: 0, dy: -46 };   // between the orange (y=320) and blue (y=388) lines, covers the "Assign" name   // DICOM from Attach does not pass Quarantine
+const ASSIGN_ATTACH = { station: "assign", label: "Assign", dx: 0, dy: -56 };   // between the orange (y=320) and blue (y=388) lines, covers the "Assign" name   // DICOM from Attach does not pass Quarantine
 // scanner -> Scanners -> Assign line
 // kind of file -> Your files -> rest of the route (rest starts at "yourfiles")
 const fromFile = (id, rest) => [...attachLine.segments.find(seg => seg[0] === id), ...rest.slice(1)];
@@ -691,9 +697,9 @@ const EMAIL = { station: "email", delay: 2, startLog: "preparing two emails",
 // TSD as in uploadToTSD (createZipFileCmd.php:991-1156): REDCap read, ZIP upload (stream); the access token is not shown.
 // SAFE and HUNT Cloud are not in the Exports code yet (planned); shown the same way as TSD.
 const PLATFORMS = [
-  { name: "TSD",        uni: "UiO",  full: "University of Oslo",  x: 1095, width: 80 },
-  { name: "SAFE",       uni: "UiB",  full: "University of Bergen", x: 1180, width: 80 },
-  { name: "HUNT Cloud", uni: "NTNU", full: "NTNU",                x: 1290, width: 120 },
+  { name: "TSD",        uni: "UiO",  full: "University of Oslo",  x: 1255, width: 80 },   // row over the Secure platforms branch
+  { name: "SAFE",       uni: "UiB",  full: "University of Bergen", x: 1340, width: 80 },
+  { name: "HUNT Cloud", uni: "NTNU", full: "NTNU",                x: 1445, width: 120 },
 ];
 const platformStop = p => ({ station: "tsd", delay: 3, startLog: `upload to ${p.name} started`,
               events: [[0.3, `Exports <-> REDCap: ${p.name} project info read (group, id, folder)`, "redcap:exports"],
@@ -711,10 +717,11 @@ const SOURCES = [
   { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "van" },
   { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "trailer" },
   // Clinical PACS -> Fiona directly (the user sends a study from cPACS): same way as from the scanners
-  { station: "cpacs", label: "▶ Send", width: 110, dx: -120, route: [...importLine.segments[1], ...fromQuarantine],
+  { station: "cpacs", label: "▶ Send", width: 110, dx: -25, dy: 60,   // under Clinical PACS
+    route: [...importLine.segments[1], ...fromQuarantine],
     stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Assign line
-  { station: "migrate", label: "▶ Coupling List", width: 120, dx: 75, dy: 0, coupling: true,   // under the "Migrate" label
+  { station: "migrate", label: "▶ Coupling List", width: 120, dx: 0, dy: 38, coupling: true,   // under the Migrate station
     route: migrateLine.segments[1], stops: [{ station: "quarantine", parking: true }, ANONYM_MIGRATE],   // starts at cPACS, own track
     morphs: { anonym_migrate: "mask" },                     // parks in Quarantine for PARK_TIME, then leaves by itself
     logs: { quarantine: { text: "received, matched in coupling list, transfer request created automatically (populateIncoming.py)",
@@ -729,7 +736,7 @@ const SOURCES = [
     morphs: { attach: "mask" },                              // anonymized in Attach (process_tiff.sh:225 wsi-anon, :323 anonymize)
     logs: { attach: "WSI imported, anonymized (wsi-anon or DICOM + anonymize)" } },
   { station: "pdfjpg", label: "▶ Upload", width: 110,
-    route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in", after: 0.7, afterStartLog: "PDF/JPG conversion to DICOM started" }], shape: "small",
+    route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in", dx: 70, dy: 50, after: 0.7, afterStartLog: "PDF/JPG conversion to DICOM started" }], shape: "small",
     morphs: { attach: "mask" },                              // new DICOM with project/participant/event tags only (attachPDFToStudy.php:179)
     logs: { attach: "PDF/JPG converted to DICOM, only project, participant and event tags", rpacs: "added to existing study as new series" } },
   // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project
@@ -739,29 +746,29 @@ const SOURCES = [
     logs: { rpacs: ["selected in source project", "copy stored in target project"],
             duplicate: "copied, PatientID replaced" } },
   // Exports (Exports/index.php:168-185): one button; the user chooses the format first, then the destination
-  { station: "exports", label: "▶ Export", exportMenu: true, width: 100, dx: -56, dy: -30 },   // under the "Exports" name
+  { station: "exports", label: "▶ Export", exportMenu: true, width: 100, dx: 60, dy: 50 },   // under the Exports trunk
 ];
 
 // Exports destinations (step 2, after the format): rPACS -> Exports -> one target.
 // Each button is over its line (dx, dy = position of the button relative to Exports)
 const EXPORT_TARGETS = [
   // Secure platforms: "Send to..." opens step 3, the choice of the platform (stops set then, platformStop)
-  { station: "exports", label: "Send to…", platforms: true, width: 100, dx: 150, dy: -34,
+  { station: "exports", label: "Send to…", platforms: true, width: 100, dx: 198, dy: -80,
     route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
-  { station: "exports", label: "CD Robot", width: 100, dx: 150, dy: -234,
+  { station: "exports", label: "CD Robot", width: 100, dx: -130, dy: 26,
     route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE, CDROBOT], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101" } },
-  { station: "exports", label: "Download", width: 100, dx: 150, dy: 46,
+  { station: "exports", label: "Download", width: 100, dx: 198, dy: 80,
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   // Email = secure download (Exports/index.php:266-271): encrypted 7z, link and password in two emails
-  { station: "exports", label: "Email", width: 100, dx: 150, dy: -114,
+  { station: "exports", label: "Email", width: 100, dx: 198, dy: 0,
     route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { rpacs: "mask", exports: "sevenz" },
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, packaged (ZIP), hospital addresses checked, encrypted (7z with password)" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188); button under the line
-  { station: "exports", label: "cPACS", width: 100, dx: -120, dy: 34,
+  { station: "exports", label: "cPACS", width: 100, dx: -130, dy: -26,
     route: [...toExports, ...exportSegs[3].slice(1), ...exportToCpacs], stops: [EXPORT_QUEUE], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, AccessionNumber FIONA..., packaged (ZIP)",
             noassign: "ZIP from Exports unzipped, birth date set to 19000101",
@@ -832,7 +839,7 @@ function uploadCouplingList(btn) {
     couplingIcon.setAttribute("transform", `translate(${fx + (tx - 5 - fx) * t} ${fy - 10 + (ty + 44 - fy + 10) * t})`);   // ends at (650, 444), under the button
     if (t < 1) { requestAnimationFrame(fly); return; }
     // at Assign: the user uploads the file
-    couplingButton = actionButton(tx - 5, ty - 46, "Upload Coupling List", () => {   // (650, 354), the icon under it
+    couplingButton = actionButton(tx - 5, ty - 56, "Upload Coupling List", () => {   // (650, 354), the icon under it
       couplingButton = null;
       couplingIcon.remove();
       couplingIcon = null;
@@ -945,7 +952,7 @@ function showTargets(src, fmt) {                             // step 2: destinat
 function showPlatforms(src, t, fmt, by) {                    // step 3: TSD / SAFE / HUNT Cloud, in place of "Send to..."
   const g = el("g", { class: "format-menu" }, actionsLayer);
   for (const p of PLATFORMS) {
-    smallButton(g, p.x, by, `${p.name} (${p.uni})`, () => {
+    smallButton(g, p.x, by - 36, `${p.name} (${p.uni})`, () => {   // over the "Send to..." row
       closeFormatMenu();
       sendWithFormat({ ...t, stops: [...t.stops, platformStop(p)] }, fmt);
     }, p.width);

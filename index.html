@@ -56,9 +56,16 @@
     }
     /* other icons (emails, download to the computer) fly to the right, out of Fiona */
     .flash.fly-right { animation-name: flyright; }
+    .flash.fly-left { animation-name: flyleft; }   /* stations left of Fiona (CD Robot) */
     .btn-rays { animation: rays 0.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; pointer-events: none; }
     .envelope-caption { font-size: 12px; font-weight: 700; fill: #212529; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
     .flash .flash-caption { font-size: 13px; font-weight: 700; fill: #212529; }
+    @keyframes flyleft {
+      0%   { opacity: 0; transform: translateX(0) scale(1); }
+      5%   { opacity: 1; transform: translateX(0) scale(1.1); }
+      45%  { opacity: 1; transform: translateX(-45px) scale(1); }
+      100% { opacity: 0; transform: translateX(-130px) scale(0.6); }
+    }
     @keyframes flyright {
       0%   { opacity: 0; transform: translateX(0) scale(1); }
       5%   { opacity: 1; transform: translateX(0) scale(1.1); }
@@ -124,7 +131,7 @@
   <!-- left column: map, description, log board -->
   <div class="col-xl-9" id="map-col">
   <div class="map-wrap">
-    <svg id="map" viewBox="-140 0 1530 830" role="img" aria-label="Fiona data flow map"></svg>
+    <svg id="map" viewBox="0 0 1700 940" role="img" aria-label="Fiona data flow map"></svg>
     <p class="toggles">
       <label><input type="checkbox" id="show-redcap" checked> Show REDCap</label>
       <label><input type="checkbox" id="show-info" checked> Show description</label>
