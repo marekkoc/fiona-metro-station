@@ -45,6 +45,7 @@
 // Updated: 2026-11-30 - blinking rays around the "Request" button (buttonRays)
 // Updated: 2026-12-02 - rays also around all buttons waiting for the user (station buttons, NoAssign, Upload Coupling List)
 // Updated: 2026-12-02 - Assign (Attach) and Upload Coupling List buttons at y=354, between the orange and blue lines
+// Updated: 2026-12-02 - anonymized (stripes) also in Attach (WSI, PDF/JPG) and NoAssign, as in the Fiona code
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -254,8 +255,10 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
   setRoute(points, stops, logs);
 
   // new route from the current position (e.g. a study waiting for Assign is taken by NoAssign)
-  veh.reroute = (pts, lgs = {}, nr = []) => {
+  // mph: new morphs for the new route (e.g. NoAssign: anonymized there)
+  veh.reroute = (pts, lgs = {}, nr = [], mph = {}) => {
     const here = path.getPointAtLength(driven);
+    morphs = mph;
     setRoute([[here.x, here.y], ...pts], [], lgs);
     noRedcap = nr;
     veh.points = pts;
@@ -514,12 +517,12 @@ const toCdRobot      = exportSegs[5].slice(1);                                  
 // (incoming.txt, NoAssign/php/getNoTransferred.php)
 const NOASSIGN_ROUTE = noassignLine.segments[0];
 const NOASSIGN_LOGS = { quarantine: "selected in NoAssign (no project)",
-                        noassign: "pseudonymized, birth date set to 19000101",
+                        noassign: "anonymized (anonymize, burned-in text removed if needed), birth date set to 19000101",
                         cpacs: "received from Fiona (pseudonymized)" };
 function toNoAssign(station) {                              // the first vehicle in Quarantine goes to NoAssign
   const q = queues[station];
   const veh = q.list.shift();
-  veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS);
+  veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS, [], { noassign: "mask" });   // anonymized in NoAssign (workflowFionaAnalyzer.php:283, :299)
   updateQueue(station);                                     // the next vehicle gets the buttons
 }
 const ASSIGN = { station: "quarantine", label: "Assign ▶", dx: 64, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
@@ -590,10 +593,12 @@ const SOURCES = [
     logs: { attach: "DICOM zip uploaded, new study created" } },
   { station: "wsi", label: "▶ Upload", width: 110,
     route: fromFile("wsi", ["yourfiles", ...attachLine.segments[1]]), stops: [], shape: "truck",
-    logs: { attach: "WSI (pathology) imported, new study created" } },
+    morphs: { attach: "mask" },                              // anonymized in Attach (process_tiff.sh:225 wsi-anon, :323 anonymize)
+    logs: { attach: "WSI imported, anonymized (wsi-anon or DICOM + anonymize)" } },
   { station: "pdfjpg", label: "▶ Upload", width: 110,
     route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in" }], shape: "small",
-    logs: { attach: "PDF/JPG converted to DICOM", rpacs: "added to existing study as new series" } },
+    morphs: { attach: "mask" },                              // new DICOM with project/participant/event tags only (attachPDFToStudy.php:179)
+    logs: { attach: "PDF/JPG converted to DICOM, only project, participant and event tags", rpacs: "added to existing study as new series" } },
   // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project
   // Duplicate (FionaDocs): copy a study from a source project to a target project, new PatientID
   { station: "duplicate", label: "▶ Duplicate", width: 110,
