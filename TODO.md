@@ -12,7 +12,6 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 - [ ] Educational mode: choose a path, step by step; big buttons (e.g. Assign / NoAssign) with a short description of what comes next
 - [ ] Quarantine: unassigned vehicles disappear after a time (e.g. 20 s) (parking done)
 - [ ] Full code analysis: real data flow (not everything passes Anonymization), all data, token and config files, all called files; sources: fiona-analiza, Fiona-Packager, tar.gz package, FionaDocs (developer section)
-- [ ] Rebuild the map (maybe bigger)
 - [ ] Data shown as stacks / long trains (DICOM studies are large), not single cars; to be decided
 - [ ] Anonymization frame around Fiona (all outgoing data anonymized), gaps only for incoming channels: MRI/CT/PET, Clinical PACS, Your files (?)
 - [ ] Station descriptions: anonymization per path (checked in code 2026-12-02); caveats: PDF/JPG content not checked (`Attach/php/attachPDFToStudy.php:179`), WSI copies the original if wsi-anon fails (`Attach/process_tiff.sh:234-235`)
