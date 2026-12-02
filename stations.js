@@ -37,6 +37,7 @@
 // Updated: 2026-12-02 - ANON_TYPES: two types of anonymization, circles at Anonymization, NoAssign, Attach (field anon)
 // Updated: 2026-12-02 - "Anonymization" labels at the NoAssign and Attach circles (labelAt); Assign name lower (above, y=376)
 // Updated: 2026-12-02 - Migrate study: cPACS -> Quarantine -> own Anonymization (anonym_migrate, y=290) -> rPACS, not through Assign
+// Updated: 2026-12-02 - REDCap lines from Assign and NoAssign straight, without bends
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -155,10 +156,11 @@ const LINES = [
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27)
   { id: "redcap", name: "REDCap line (metadata)", color: "#757575", dashed: true, twoWay: true, segments: [
-      ["assign", [655, 710], "redcap", [740, 780], "exports"],   // to Exports at 45 degrees, not along the Export line
+      ["assign", [655, 780]],                             // straight down into the REDCap box
+      ["redcap", [740, 780], "exports"],                  // to Exports at 45 degrees, not along the Export line
       ["migrate", [240, 780], "redcap"],                  // left trunk
       ["attach", [300, 780]],                             // joins the left trunk
-      ["noassign", [370, 440], [240, 600]],               // under the NoAssign button, joins the left trunk
+      ["noassign", [240, 600]],                           // straight, joins the left trunk
       ["duplicate", [820, 700]],                          // joins the Exports branch
       ["anonym", [760, 760]],                             // anonymizeAndSend.py writes transfer_date; joins the Exports branch
   ]},
@@ -172,13 +174,13 @@ const ARROW_AT = {
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line
 const REDCAP_ROUTES = {
-  assign:    ["assign", [655, 710], "redcap"],
+  assign:    ["assign", [655, 780]],
   exports:   ["exports", [740, 780], "redcap"],
   duplicate: ["duplicate", [820, 700], [740, 780], "redcap"],
   anonym:    ["anonym", [760, 760], [740, 780], "redcap"],
   migrate:   ["migrate", [240, 780], "redcap"],
   attach:    ["attach", [300, 780], "redcap"],
-  noassign:  ["noassign", [370, 440], [240, 600], [240, 780], "redcap"],
+  noassign:  ["noassign", [240, 600], [240, 780], "redcap"],
 };
 
 // Station descriptions, shown in the panel under the map when a station is clicked.
