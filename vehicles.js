@@ -54,6 +54,7 @@
 // Updated: 2026-12-02 - parking exit straight to where the road leaves the lot (lotExitAt, lotEdgeToward), no U-turn
 // Updated: 2026-12-02 - new layout left -> right: button positions (Quarantine buttons under the lot, Exports targets, platforms)
 // Updated: 2026-12-02 - icons of stations left of Fiona (CD Robot) fly to the left (fly-left)
+// Updated: 2026-12-02 - waiting buttons: strong colour (strongColor), 8 thick rays
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -551,7 +552,7 @@ function updateQueue(station) {
     if (q.stop.alt) {
       const a = q.stop.alt;
       q.alt = actionButton(sx + a.dx, sy + a.dy, a.label, () => { removeButtons(); a.onClick(station); }, true, a.width);
-      q.alt.querySelector("rect").style.stroke = q.list[0].color;
+      q.alt.querySelector("rect").style.stroke = strongColor(q.list[0].color);
       q.alt.classList.add("pulse", "needs-action");
       buttonRays(q.alt, q.list[0].color);                       // rays like "Request": user action needed
     }
@@ -569,7 +570,7 @@ function updateQueue(station) {
         releaseFirst(station);
       });
     });
-    q.button.querySelector("rect").style.stroke = q.list[0].color;   // border = colour of the vehicle it releases
+    q.button.querySelector("rect").style.stroke = strongColor(q.list[0].color);   // border = colour family of the vehicle it releases
     q.button.classList.add("pulse", "needs-action");                  // thick, pulsing border: user action needed
     buttonRays(q.button, q.list[0].color);                            // rays like "Request"
   }
@@ -765,7 +766,7 @@ const EXPORT_TARGETS = [
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   // Email = secure download (Exports/index.php:266-271): encrypted 7z, link and password in two emails
-  { station: "exports", label: "Email", width: 100, dx: 198, dy: 0,
+  { station: "exports", label: "Email link", width: 100, dx: 198, dy: 0,
     route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { rpacs: "mask", exports: "sevenz" },
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, packaged (ZIP), hospital addresses checked, encrypted (7z with password)" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188); button under the line
@@ -780,7 +781,7 @@ const EXPORT_TARGETS = [
 // Legend: vehicles (drawn with SHAPES, grey) and icons
 const LEGEND_VEHICLES = [
   ["car", "MRI study, DICOM files"], ["van", "CT study"], ["trailer", "PET/CT study (PET + CT)"],
-  ["truck", "WSI (pathology)"], ["small", "PDF/JPG"], ["zip", "ZIP (Exports)"], ["nifti", "NIfTI (Exports)"], ["sevenz", "encrypted 7z (Email)"],
+  ["truck", "WSI (pathology)"], ["small", "PDF/JPG"], ["zip", "ZIP (Exports)"], ["nifti", "NIfTI (Exports)"], ["sevenz", "encrypted 7z (Email link)"],
   ["car", "anonymized (Research PACS)", true],
 ];
 const LEGEND_ICONS = [["📄", "log entry"], ["✉️", "email"], ["💻", "download to the computer"], ["📤", "upload (secure platform)"], ["💿", "CD burned"]];
@@ -895,18 +896,26 @@ function migrateRequest(src) {
   });
 }
 
+// Strong shade (5th of 6) of the colour family of a vehicle colour (SOURCE_COLORS), for buttons and rays;
+// light shades (e.g. #fff3bf) are hard to see. A colour that is not in SOURCE_COLORS stays as it is.
+function strongColor(color) {
+  for (const id in SOURCE_COLORS) if (SOURCE_COLORS[id].includes(color)) return SOURCE_COLORS[id][4];
+  return color;
+}
+
 // Blinking rays around a button (like a waiting vehicle); returns the rays group
 function buttonRays(btn, color) {
+  color = strongColor(color);
   const r = btn.querySelector("rect");
   const w = +r.getAttribute("width"), h = +r.getAttribute("height");
   const g = el("g", { class: "btn-rays" }, btn);
   btn.insertBefore(g, btn.firstChild);                       // under the button
-  for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6;
+  for (let i = 0; i < 8; i++) {                              // 8 thick rays
+    const a = i * Math.PI / 4;
     const ax = w / 2 + 6, ay = h / 2 + 6;                    // inner ellipse just outside the button
     el("line", {
       x1: Math.cos(a) * ax, y1: Math.sin(a) * ay, x2: Math.cos(a) * (ax + 12), y2: Math.sin(a) * (ay + 12),
-      stroke: color, "stroke-width": 3, "stroke-linecap": "round",
+      stroke: color, "stroke-width": 5, "stroke-linecap": "round",
     }, g);
   }
   return g;

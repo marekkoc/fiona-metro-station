@@ -5,6 +5,7 @@
 // Updated: 2026-12-02 - Quarantine parking lot (PARKING, parkingSlots), drawn instead of the station circle
 // Updated: 2026-12-02 - new layout: anonymization circles to the left (dir "l"), sharp lines (REDCap)
 // Updated: 2026-12-02 - big stations: own size and font (w, h, font)
+// Updated: 2026-12-02 - "Fiona" name bigger, over the zone
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -43,7 +44,7 @@ function pathD(points, r = CORNER_RADIUS) {
 // 0. Fiona zone (background)
 const z = FIONA_ZONE;
 el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 24, class: "zone" }, svg);
-el("text", { x: z.x + z.w / 2, y: z.y + 30, "text-anchor": "middle", class: "zone-label" }, svg).textContent = "Fiona";
+el("text", { x: z.x + z.w / 2, y: z.y - 15, "text-anchor": "middle", class: "zone-label" }, svg).textContent = "Fiona";   // over the zone
 
 // 0b. Stripes pattern: anonymized vehicles (vehicles.js, masked)
 const defs = el("defs", {}, svg);

@@ -13,8 +13,8 @@
     body { font-family: system-ui, sans-serif; background: #fff; color: #212529; }
     h1 { font-size: 2.8rem; font-weight: 700; margin: 0 0 8px; }
     #map { width: 100%; height: auto; border: 1px solid #dee2e6; border-radius: 8px; }
-    .zone { fill: #fffbe6; stroke: #e0c35a; stroke-width: 3; }
-    .zone-label { font-size: 20px; font-weight: 700; fill: #b8962e; }
+    .zone { fill: #eef1f4; stroke: #9aa5b1; stroke-width: 3; }   /* neutral: yellow buttons and rays stay visible */
+    .zone-label { font-size: 40px; font-weight: 700; fill: #495057; }
     .arrows path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 1; }
     .station text { font-size: 15px; font-weight: 600; fill: #212529; }
     .station text.line-label { font-size: 19px; font-weight: 800; }
@@ -30,9 +30,9 @@
     .swatch { width: 32px; height: 8px; border-radius: 4px; background: var(--c); }
     .swatch.dashed { background: repeating-linear-gradient(90deg, var(--c) 0 6px, transparent 6px 12px); }
     .action.pulse rect { animation: pulse 1.2s ease-in-out infinite; }
-    .action.needs-action rect { stroke-width: 5; }
+    .action.needs-action rect { stroke-width: 6; }
     .ring { fill: none; stroke-width: 5; stroke-linecap: round; pointer-events: none; filter: drop-shadow(0 0 1px #212529); }
-    @keyframes pulse { 50% { stroke-width: 7; } }
+    @keyframes pulse { 50% { stroke-width: 8; } }
     .vehicle .number { font-size: 11px; font-weight: 700; pointer-events: none; }
     .vehicle .rays { display: none; }
     .vehicle.waiting .rays { display: inline; animation: rays 0.8s ease-in-out infinite; }
@@ -40,7 +40,7 @@
     @keyframes blink { 50% { opacity: 0.15; } }
     @keyframes rays { 0%, 100% { transform: scale(0.8); opacity: 0.5; } 50% { transform: scale(1.15); opacity: 1; } }
     .action { cursor: pointer; }
-    .action rect { fill: #212529; stroke: #ffd43b; stroke-width: 3; }
+    .action rect { fill: #212529; stroke: #ffd43b; stroke-width: 4; }
     .action text { fill: #fff; font-size: 15px; font-weight: 700; }
     .action:hover rect { fill: #495057; }
     .action.small rect { stroke-width: 2; }

@@ -43,6 +43,7 @@
 // Updated: 2026-12-02 - cPACS and rPACS bigger (170 x 70, 18 px); two arrows near (400, 430) apart (ARROW_AT)
 // Updated: 2026-12-02 - cPACS and rPACS taller upwards (up: 30); arrows moved off the crossings (ARROW_AT)
 // Updated: 2026-12-02 - Migrate name to the right; Duplicate and the Migrate band (y=260) lower
+// Updated: 2026-12-02 - "Email" -> "Email link": data are downloaded via the link, not sent by email
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -123,7 +124,7 @@ const STATIONS = [
   { id: "rpacs",      name: "Research PACS",     type: "external", big: true, x: 1180, y: 80, w: 170, h: 70, up: 30, font: 18,
     log: "stored in Research PACS" },
   { id: "tsd",        name: "Secure platforms",  type: "external", x: 1480, y: 490, label: "right" },   // TSD, SAFE, HUNT Cloud
-  { id: "email",      name: "Email",             type: "external", x: 1480, y: 570, label: "right" },
+  { id: "email",      name: "Email link",        type: "external", x: 1480, y: 570, label: "right" },
   { id: "download",   name: "Download",          type: "external", x: 1480, y: 650, label: "right" },
 ];
 
@@ -259,7 +260,7 @@ const STATION_DESC = {
                 action: "Choose files and upload (PDF/JPG: log in first)" },
   exports:    { role: "Pseudonymizes and packages data from Research PACS. Formats: DICOM (Research PACS format) or NIfTI; project variants (RAM-MS, Transpara, Siemens spectroscopy) are DICOM.",
                 in:   "Studies from Research PACS",
-                out:  "Secure platforms (TSD, SAFE, HUNT Cloud), Download, Email; Clinical PACS and CD Robot via NoAssign",
+                out:  "Secure platforms (TSD, SAFE, HUNT Cloud), Download, Email link; Clinical PACS and CD Robot via NoAssign",
                 action: "Select studies and the target" },
   redcap:     { role: "Database: projects, participants, events and study metadata.",
                 in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API)",

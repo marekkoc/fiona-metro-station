@@ -32,7 +32,7 @@ Left to right: sources on the left (Clinical PACS top left), Fiona in the middle
 | REDCap                      | Fiona component  | Fiona, bottom  | metadata, routing rules, projects, participants                         |
 | Research PACS               | external, both   | top right      | research archive, data visible to project users                         |
 | Secure platforms            | external, target | right          | TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); user chooses one              |
-| Email                       | target           | right          | encrypted 7z; link and password in two emails (hospital only)           |
+| Email link                  | target           | right          | encrypted 7z to download; link and password in two emails (hospital only) |
 | Download                    | target           | right          | ZIP to the user's computer (user clicks Download)                       |
 
 Anonymization circles (metadata: always; image: if needed) at Anonymization, Anonymization (Migrate), NoAssign and Attach (checked in Fiona code 2026-12-02).
@@ -44,7 +44,7 @@ Anonymization circles (metadata: always; image: if needed) at Anonymization, Ano
 2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE request); study: Clinical PACS -> Quarantine -> Anonymization (Migrate) -> Research PACS
    (own track; populateIncoming.py assigns the study, not through Assign)
 3. **Attach line:** DICOM -> Your files -> Attach -> Assign; WSI, PDF/JPG -> Your files -> Attach (anonymized) -> Research PACS
-4. **Export line:** Research PACS -> Exports (DICOM or NIfTI ZIP) -> Secure platforms (TSD / SAFE / HUNT Cloud) / Email (7z) / Download;
+4. **Export line:** Research PACS -> Exports (DICOM or NIfTI ZIP) -> Secure platforms (TSD / SAFE / HUNT Cloud) / Email link (7z) / Download;
    Exports (ZIP) -> NoAssign sendTo.php (unzip) -> Clinical PACS / CD Robot (`createZipFileCmd.php:1159-1215`)
 5. **Duplicate line:** Research PACS (project A) -> Duplicate -> Research PACS (project B)
 6. **NoAssign line:** Quarantine -> NoAssign (anonymized) -> Clinical PACS
