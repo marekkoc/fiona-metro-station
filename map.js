@@ -154,9 +154,9 @@ for (const s of STATIONS) {
   if (s.big) {
     // Big "main station": name inside the box
     g.classList.add("big");
-    const w = s.w || 124, h = s.h || 44;                    // own size (cPACS, rPACS: large systems)
-    el("rect", { x: s.x - w / 2, y: s.y - h / 2, width: w, height: h, rx: 10 }, g);
-    const t = el("text", { x: s.x, y: s.y + 5, "text-anchor": "middle" }, g);
+    const w = s.w || 124, h = s.h || 44, up = s.up || 0;    // own size (cPACS, rPACS: large systems); up: taller upwards only
+    el("rect", { x: s.x - w / 2, y: s.y - h / 2 - up, width: w, height: h + up, rx: 10 }, g);
+    const t = el("text", { x: s.x, y: s.y + 5 - up / 2, "text-anchor": "middle" }, g);
     if (s.font) t.style.fontSize = s.font + "px";
     t.textContent = s.name;
     continue;

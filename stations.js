@@ -41,6 +41,7 @@
 // Updated: 2026-12-02 - Quarantine as a parking lot (PARKING, 6 slots)
 // Updated: 2026-12-02 - new layout left -> right: cPACS top left, rPACS top right, Exports fan on the right
 // Updated: 2026-12-02 - cPACS and rPACS bigger (170 x 70, 18 px); two arrows near (400, 430) apart (ARROW_AT)
+// Updated: 2026-12-02 - cPACS and rPACS taller upwards (up: 30); arrows moved off the crossings (ARROW_AT)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -64,7 +65,7 @@ const FIONA_ZONE = { x: 320, y: 150, w: 990, h: 760 };
 // type: external | module | step | open (open = not connected yet, see STATIONS.md)
 // label: where the name is drawn: above | below | left | right | aboveleft | aboveright | belowleft | belowright
 //        overbutton = above the source button on the left (button width 110)
-// big: true = large system, drawn as a big "main station" with the name inside; w, h, font = own size (default 124 x 44, 14 px)
+// big: true = large system, drawn as a big "main station" with the name inside; w, h, font = own size (default 124 x 44, 14 px); up = taller upwards only
 // anon: { x, y, dir, types, replace } = anonymization circles (ANON_TYPES) on the route, where the data are anonymized;
 //       first circle at (x, y), the next one: dir "h" = to the right, "l" = to the left, "v" = up (default "h");
 //       replace: true = the circles are the station itself (no white circle)
@@ -74,7 +75,7 @@ const FIONA_ZONE = { x: 320, y: 150, w: 990, h: 760 };
 // redcap: message to/from REDCap when a vehicle passes; shown on the board as a REDCap entry (EXAMPLE texts)
 const STATIONS = [
   // outside, left (sources): Clinical PACS top left, under it CD Robot (fed by NoAssign sendTo.php)
-  { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 120, y: 80, w: 170, h: 70, font: 18,
+  { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 120, y: 80, w: 170, h: 70, up: 30, font: 18,
     log: "sent to Fiona (C-STORE)" },
   { id: "cdrobot",    name: "CD Robot",          type: "external", x: 120, y: 190, label: "left" },
   { id: "scanners",   name: "Scanners",          type: "external", x: 250, y: 430, label: "belowright" },
@@ -118,7 +119,7 @@ const STATIONS = [
   // bottom edge of Fiona
   { id: "redcap",     name: "REDCap",            type: "module",   big: true, x: 800, y: 890 },
   // outside, top right and right (targets)
-  { id: "rpacs",      name: "Research PACS",     type: "external", big: true, x: 1180, y: 80, w: 170, h: 70, font: 18,
+  { id: "rpacs",      name: "Research PACS",     type: "external", big: true, x: 1180, y: 80, w: 170, h: 70, up: 30, font: 18,
     log: "stored in Research PACS" },
   { id: "tsd",        name: "Secure platforms",  type: "external", x: 1480, y: 490, label: "right" },   // TSD, SAFE, HUNT Cloud
   { id: "email",      name: "Email",             type: "external", x: 1480, y: 570, label: "right" },
@@ -179,8 +180,13 @@ const LINES = [
 
 // Arrow position on a straight piece "x1,y1>x2,y2" (0 = start, 1 = end), when the middle is a bad place
 const ARROW_AT = {
-  "250,430>560,430": 0.3,    // Scanners -> Quarantine: left of the orange Exports -> NoAssign line
+  "250,430>560,430": 0.18,   // Scanners -> Quarantine: left of the REDCap trunk (x=340)
   "400,570>400,290": 0.35,   // Exports -> NoAssign: under the green line
+  "760,650>760,470": 0.25,   // DICOM -> Assign: under the orange line (y=570)
+  "1210,570>400,570": [0.2, 0.42, 0.75],   // Exports -> NoAssign: away from the REDCap drops and purple lines
+  "1170,730>1170,80": [0.1, 0.55],         // WSI, PDF/JPG -> rPACS: away from the orange line (y=570)
+  "250,730>430,730": 0.25,   // Your files -> Attach: left of the REDCap trunk (x=340)
+  "430,730>1170,730": [0.15, 0.45, 0.85],  // WSI, PDF/JPG: away from the REDCap drops (x=800, 960, 1000)
 };
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line

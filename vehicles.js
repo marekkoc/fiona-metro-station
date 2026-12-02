@@ -409,10 +409,11 @@ function logEntry(station, text, number, color, iconText = "📄", caption = "")
   const left = s.x < FIONA_ZONE.x;                                       // out of Fiona: CD Robot is on the left
   const fly = left ? " fly-left" : " fly-right";
   // left: under the station square (centred), not over it (the cPACS Send button is there)
-  const ix = left ? s.x - 13 : s.x + 16, iy = left ? s.y + 62 : s.y - 14;
+  // left: just under the bottom left corner of the square, caption under the icon
+  const ix = left ? s.x - 30 : s.x + 16, iy = left ? s.y + 42 : s.y - 14;
   const icon = el("g", { class: "flash flash-" + station + (iconText === "📄" ? "" : fly) }, flashLayer);
   el("text", { x: ix, y: iy }, icon).textContent = iconText;
-  if (caption) el("text", { x: ix + 13, y: iy - 26, class: "flash-caption", "text-anchor": "middle" }, icon).textContent = caption;
+  if (caption) el("text", { x: ix + 13, y: left ? iy + 18 : iy - 26, class: "flash-caption", "text-anchor": "middle" }, icon).textContent = caption;
   setTimeout(() => icon.remove(), 3000);   // same time as the CSS animation
 
   // row on the board
