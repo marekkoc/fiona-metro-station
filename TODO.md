@@ -7,7 +7,6 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 ## To do
 
 - [ ] Verify vs module code, each module separately: data flow order, real log texts and order, REDCap entries, station descriptions (STATION_DESC); update
-- [ ] Auto traffic mode (checkbox): many vehicles, user actions accepted automatically (no buttons)
 - [ ] Bootstrap 5: buttons, toggles and panels with Bootstrap classes (layout done)
 - [ ] Educational mode: choose a path, step by step; big buttons (e.g. Assign / NoAssign) with a short description of what comes next
 - [ ] Quarantine: unassigned vehicles disappear after a time (e.g. 20 s) (parking done)
