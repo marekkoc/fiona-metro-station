@@ -79,7 +79,7 @@ const STATIONS = [
   // outside, left (sources): Clinical PACS top left, under it CD Robot (fed by NoAssign sendTo.php)
   { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 120, y: 80, w: 170, h: 70, up: 30, font: 18,
     log: "sent to Fiona (C-STORE)" },
-  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 120, y: 190, label: "left" },
+  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 120, y: 220, label: "left" },
   { id: "scanners",   name: "Scanners",          type: "external", x: 250, y: 430, label: "belowright" },
   // Scanners at Haukeland (Bergen), names from DICOM headers (StationName HBEHUS..., ManufacturerModelName)
   { id: "skyra",      name: "MRI",               type: "external", x: 170, y: 370, label: "overbutton",
@@ -158,7 +158,7 @@ const LINES = [
       ["exports", [1340, 570], [1340, 650], "download"],                        // 2: Download
       ["exports", [400, 570], "noassign"],                                      // 3: to NoAssign sendTo.php (from below)
       ["exports", "email"],                                                     // 4: Email
-      ["noassign", [388, 302], [162, 302], [162, 190], "cdrobot"],              // 5: NoAssign sendTo.php -> CD Robot
+      ["noassign", [388, 302], [162, 302], [162, 220], "cdrobot"],              // 5: NoAssign sendTo.php -> CD Robot
       ["noassign", [388, 302], [162, 302], { at: "cpacs", xy: [162, 80] }],     // 6: NoAssign sendTo.php -> cPACS
   ]},
   { id: "duplicate", name: "Duplicate line (project A -> project B)", color: "#c62828", twoWay: true, segments: [
