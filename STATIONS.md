@@ -1,48 +1,57 @@
 # Fiona Metro-Style Simulation - STATIONS
 
 Created: 2026-11-27
-Updated: 2026-12-01
+Updated: 2026-12-02
 Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 Draft. Items marked `?` need checking. Station descriptions shown on click: `STATION_DESC` in `stations.js`.
 
+## Layout (2026-12-02)
+
+Left to right: sources on the left (Clinical PACS top left), Fiona in the middle, Research PACS top right and the Exports targets on the right. REDCap at the bottom edge of Fiona.
+
 ## Stations
 
-| Station                     | Type             | Role                                                          |
-|-----------------------------|------------------|---------------------------------------------------------------|
-| Scanners                    | external, source | MRI, CT, PET scanners at Haukeland (Bergen) send DICOM studies |
-| - MRI, CT, PET              | external, source | Siemens Skyra, SOMATOM Force, Biograph Vision Quadra           |
-| Clinical PACS               | external, both   | sends studies to Fiona (Migrate); receives from NoAssign       |
-| Your files                  | external, source | user's files uploaded via Attach                               |
-| - DICOM, WSI, PDF/JPG       | external, source | DICOM zip, pathology images, documents                         |
-| Quarantine                  | Fiona step       | incoming studies wait here until assigned                      |
-| Anonymization               | Fiona step       | tags removed/rewritten, burned-in text removed                 |
-| Assign                      | Fiona module     | user sets project, participant ID, event                       |
-| Migrate                     | Fiona module     | user requests a study from Clinical PACS (C-MOVE)              |
-| Attach                      | Fiona module     | upload own files (DICOM zip, WSI, PDF/JPG)                     |
-| REDCap                      | Fiona component  | metadata, routing rules, projects, participants                |
-| Research PACS               | external, both   | research archive, data visible to project users                |
-| Exports                     | Fiona module     | pseudonymize + package (ZIP) data from Research PACS           |
-| Duplicate                   | Fiona module     | copy data between projects, new PatientID                      |
-| NoAssign                    | Fiona module     | quarantine -> Clinical PACS; sendTo.php for Exports ZIPs       |
-| Secure platforms            | external, target | TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); user chooses one     |
-| Download                    | target           | ZIP to the user's computer (user clicks Download)              |
-| Email                       | target           | encrypted 7z; link and password in two emails (hospital only)  |
-| CD Robot                    | external, target | burns a CD (gets DICOM files from NoAssign sendTo.php)         |
+| Station                     | Type             | Where          | Role                                                                    |
+|-----------------------------|------------------|----------------|-------------------------------------------------------------------------|
+| Clinical PACS               | external, both   | top left       | sends studies to Fiona (Send button, Migrate); receives from NoAssign   |
+| CD Robot                    | external, target | left, under cPACS | burns a CD (gets DICOM files from NoAssign sendTo.php)               |
+| Scanners                    | external, source | left           | MRI, CT, PET scanners at Haukeland (Bergen) send DICOM studies          |
+| - MRI, CT, PET              | external, source | left           | Siemens Skyra, SOMATOM Force, Biograph Vision Quadra                    |
+| Your files                  | external, source | left, bottom   | user's files uploaded via Attach                                        |
+| - DICOM, WSI, PDF/JPG       | external, source | left, bottom   | DICOM zip, pathology images, documents                                  |
+| Migrate                     | Fiona module     | Fiona, top left | user requests a study from Clinical PACS (C-MOVE)                      |
+| NoAssign                    | Fiona module     | Fiona, top left | quarantine -> Clinical PACS (anonymized); sendTo.php for Exports ZIPs  |
+| Quarantine                  | Fiona step       | Fiona, left    | parking lot (12 slots): incoming studies wait until Assign or NoAssign  |
+| Assign                      | Fiona module     | Fiona, middle  | user sets project, participant ID, event                                |
+| Anonymization               | Fiona step       | Fiona, middle  | anonymizeAndSend.py: tags (always), burned-in text (if needed)          |
+| Anonymization (Migrate)     | Fiona step       | Fiona, top     | anonymizeAndSend.py for studies moved by Migrate (not through Assign)   |
+| Attach                      | Fiona module     | Fiona, bottom left | upload own files (DICOM zip, WSI, PDF/JPG); anonymizes WSI, PDF/JPG |
+| Duplicate                   | Fiona module     | Fiona, top right | copy data between projects, new PatientID                             |
+| Exports                     | Fiona module     | Fiona, right   | pseudonymize + package (ZIP) data from Research PACS                    |
+| REDCap                      | Fiona component  | Fiona, bottom  | metadata, routing rules, projects, participants                         |
+| Research PACS               | external, both   | top right      | research archive, data visible to project users                         |
+| Secure platforms            | external, target | right          | TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); user chooses one              |
+| Email                       | target           | right          | encrypted 7z; link and password in two emails (hospital only)           |
+| Download                    | target           | right          | ZIP to the user's computer (user clicks Download)                       |
+
+Anonymization circles (metadata: always; image: if needed) at Anonymization, Anonymization (Migrate), NoAssign and Attach (checked in Fiona code 2026-12-02).
 
 ## Lines (data flows)
 
-1. **Assign line:** MRI / CT / PET -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS
-2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE request); study: Clinical PACS -> Quarantine -> Assign -> Anonymization -> Research PACS
-   (own track, parallel to the Assign line)
-3. **Attach line:** DICOM -> Your files -> Attach -> Assign; WSI, PDF/JPG -> Your files -> Attach -> Research PACS
-4. **Export line:** Research PACS -> Exports (DICOM or NIfTI ZIP) -> Secure platforms (TSD / SAFE / HUNT Cloud) / Download / Email (7z);
+1. **Assign line:** MRI / CT / PET -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS;
+   Clinical PACS (Send) -> Quarantine -> the same way
+2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE request); study: Clinical PACS -> Quarantine -> Anonymization (Migrate) -> Research PACS
+   (own track; populateIncoming.py assigns the study, not through Assign)
+3. **Attach line:** DICOM -> Your files -> Attach -> Assign; WSI, PDF/JPG -> Your files -> Attach (anonymized) -> Research PACS
+4. **Export line:** Research PACS -> Exports (DICOM or NIfTI ZIP) -> Secure platforms (TSD / SAFE / HUNT Cloud) / Email (7z) / Download;
    Exports (ZIP) -> NoAssign sendTo.php (unzip) -> Clinical PACS / CD Robot (`createZipFileCmd.php:1159-1215`)
 5. **Duplicate line:** Research PACS (project A) -> Duplicate -> Research PACS (project B)
-6. **NoAssign line:** Quarantine -> NoAssign -> Clinical PACS
-7. **REDCap line:** REDCap <-> Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API, request + answer)
+6. **NoAssign line:** Quarantine -> NoAssign (anonymized) -> Clinical PACS
+7. **REDCap line:** REDCap <-> Assign, Anonymization, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API, request + answer)
 
 ## Open questions
 
 - SAFE, HUNT Cloud: not in the Exports code yet (only TSD, `uploadToTSD`); code update planned
 - Other modules in package: Apply, User, Trace - stations or not?
+- REDCap at Anonymization (Migrate) (`transfer_date`), Attach WSI and `populateIncoming.py` (Quarantine): not shown yet
