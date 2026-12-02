@@ -38,6 +38,7 @@
 // Updated: 2026-12-02 - "Anonymization" labels at the NoAssign and Attach circles (labelAt); Assign name lower (above, y=376)
 // Updated: 2026-12-02 - Migrate study: cPACS -> Quarantine -> own Anonymization (anonym_migrate, y=290) -> rPACS, not through Assign
 // Updated: 2026-12-02 - REDCap lines from Assign and NoAssign straight, without bends
+// Updated: 2026-12-02 - Quarantine as a parking lot (PARKING, 6 slots)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -48,6 +49,10 @@ const ANON_TYPES = {
   meta:  { color: "#d6336c", r: 9, name: "anonymization: metadata (DICOM tags), always" },
   image: { color: "#fab005", r: 6, name: "anonymization: image (burned-in text, WSI label), if needed" },
 };
+
+// Quarantine as a parking lot: x, y = top left corner, w x h px, cols x rows slots, pad = border inside the lot.
+// map.js draws it under the vehicles (parkingSlots() = slot centres); vehicles.js parks the vehicles in its slots
+const PARKING = { station: "quarantine", x: 455, y: 378, w: 130, h: 84, cols: 2, rows: 3, pad: 4 };
 
 // Fiona zone (light background box)
 const FIONA_ZONE = { x: 200, y: 200, w: 860, h: 580 };
@@ -89,7 +94,7 @@ const STATIONS = [
     redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "rightup",
     redcap: "Migrate <-> REDCap: coupling list searched" },     // steps: vehicles.js MIGRATE
-  { id: "quarantine", name: "Quarantine",        type: "step",     x: 520,  y: 400, r: 16, label: "belowright",
+  { id: "quarantine", name: "Quarantine",        type: "step",     x: 520,  y: 400, parking: true, label: "belowparking",   // drawn as PARKING
     log: "received, stored in quarantine" },
   { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 655,  y: 400, label: "above",
     log: "assigned to project, participant and event",

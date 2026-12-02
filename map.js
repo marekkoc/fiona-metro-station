@@ -2,6 +2,7 @@
 // Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 // Updated: 2026-12-01 - point(): { at, xy } = point of a parallel track next to a station (Migrate line)
 // Updated: 2026-12-02 - anonymization circles (ANON_TYPES, field anon in stations.js) and their legend entries
+// Updated: 2026-12-02 - Quarantine parking lot (PARKING, parkingSlots), drawn instead of the station circle
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -97,6 +98,21 @@ for (const p of pieces) {
   }
 }
 
+// 1c. Quarantine parking lot (stations.js PARKING): over the lines, under the vehicles (vehicles.js puts its layer here)
+function parkingSlots() {                                   // slot centres [x, y], row by row
+  const P = PARKING, sw = (P.w - 2 * P.pad) / P.cols, sh = (P.h - 2 * P.pad) / P.rows, out = [];
+  for (let r = 0; r < P.rows; r++)
+    for (let c = 0; c < P.cols; c++) out.push([P.x + P.pad + sw * (c + 0.5), P.y + P.pad + sh * (r + 0.5)]);
+  return out;
+}
+const parkingLayer = el("g", { class: "parking" }, svg);
+el("rect", { x: PARKING.x, y: PARKING.y, width: PARKING.w, height: PARKING.h, rx: 8 }, parkingLayer);
+{
+  const P = PARKING, sw = (P.w - 2 * P.pad) / P.cols, sh = (P.h - 2 * P.pad) / P.rows;
+  for (const [cx, cy] of parkingSlots())
+    el("rect", { x: cx - sw / 2 + 2, y: cy - sh / 2 + 1, width: sw - 4, height: sh - 2, rx: 2, class: "slot" }, parkingLayer);
+}
+
 // 2. Stations
 const LABEL_POS = {
   above:      { dx: 0,   dy: -24, anchor: "middle" },
@@ -112,6 +128,7 @@ const LABEL_POS = {
   abovehigh:  { dx: 0,   dy: -50, anchor: "middle" },   // Assign: over the station, higher than the Anonymization name
   belowleft:  { dx: -14, dy: 30,  anchor: "end" },
   belowright: { dx: 10,  dy: 30,  anchor: "start" },
+  belowparking: { dx: -10, dy: 90, anchor: "middle" },  // Quarantine: under the parking lot
 };
 
 // Anonymization circles on the route: first centre at (x, y), the next one to the right (dir "h") or up (dir "v");
@@ -142,7 +159,7 @@ for (const s of STATIONS) {
   }
   if (s.type === "external" || s.type === "open") {
     el("rect", { x: s.x - 14, y: s.y - 14, width: 28, height: 28, rx: 6 }, g);
-  } else if (!(s.anon && s.anon.replace)) {
+  } else if (!(s.anon && s.anon.replace) && !s.parking) {   // parking: the lot is the station (1c)
     el("circle", { cx: s.x, cy: s.y, r: s.r || (s.type === "step" ? 8 : 12) }, g);   // r: own size (Quarantine)
   }
   if (s.anon) drawAnonCircles(g, s.anon);
@@ -205,6 +222,7 @@ function showInfo(g) {
   g.classList.add("selected");
 }
 stationsLayer.querySelectorAll(".station").forEach(g => g.addEventListener("click", () => showInfo(g)));
+parkingLayer.addEventListener("click", () => showInfo(stationsLayer.querySelector(`.station[data-id="${PARKING.station}"]`)));
 
 // 6. Developer tool: key C shows/hides the cursor position in map units (same as x, y in stations.js) and station id
 const coords = document.getElementById("coords");

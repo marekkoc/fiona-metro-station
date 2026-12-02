@@ -50,6 +50,8 @@
 // Updated: 2026-12-02 - anonymization stops (0.7 s) in NoAssign and Attach (WSI; PDF/JPG after Log in); queue follows its first vehicle's stop
 // Updated: 2026-12-02 - Send button at Clinical PACS: study sent directly to Fiona (green vehicles), like from the scanners
 // Updated: 2026-12-02 - Migrate study: Quarantine -> own Anonymization (ANONYM_MIGRATE) -> rPACS, not through Assign
+// Updated: 2026-12-02 - Quarantine parking: 6 slots (PARK), drive in, 0.7 s ring, wait for Assign / NoAssign (Migrate leaves by itself)
+// Updated: 2026-12-02 - parking exit straight to where the road leaves the lot (lotExitAt, lotEdgeToward), no U-turn
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -233,6 +235,28 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
   const veh = { g: v, path: null, points: points, color: color, number: examNumber, mode: "drive", stop: null, removed: false };
   allVehicles.add(veh);
   let driven = 0, last = null;
+  // Quarantine parking: slot = index in PARK.slots; anim = drive into / out of the slot { from, to, t, dur, angle, then }
+  let slot = null, anim = null;
+  function setXY([x, y], angle) {
+    v.setAttribute("transform", `translate(${x} ${y})`);
+    rot.setAttribute("transform", `rotate(${angle})`);
+  }
+  // free slot: drive in, stay PARK_TIME s (ring), then wait for the user (stop with label: Assign / NoAssign) or leave (Migrate)
+  function enterSlot(free, stop) {
+    slot = free;
+    PARK.slots[free] = veh;
+    veh.mode = "parked";
+    veh.stop = stop;
+    const p = path.getPointAtLength(driven);
+    anim = { from: [p.x, p.y], to: PARK.xy[free], t: 0, dur: PARK_MOVE, angle: 0, then: () => {
+      logEntry(stop.station, byId[stop.station].log, number, color);
+      parkRing(PARK.xy[free], color, PARK_TIME, () => {
+        if (veh.removed) return;
+        if (stop.label) { getQueue(stop.station, stop).list.push(veh); updateQueue(stop.station); }
+        else veh.mode = "drive";                                // automatic (Migrate): leaves the parking
+      });
+    }};
+  }
 
   // route: invisible path, stops on it, and stations that write a log entry when the vehicle passes
   // logs[station] can be a list: one text for each pass (1st, 2nd, ...)
@@ -273,7 +297,11 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
   // new route from the current position (e.g. a study waiting for Assign is taken by NoAssign)
   // mph: new morphs for the new route (e.g. NoAssign: anonymized there)
   veh.reroute = (pts, lgs = {}, nr = [], mph = {}, sts = []) => {
-    const here = path.getPointAtLength(driven);
+    const here = slot !== null ? { x: PARK.xy[slot][0], y: PARK.xy[slot][1] } : path.getPointAtLength(driven);
+    // from the slot straight to the lot edge towards the next point (NoAssign: left edge), not through the lot centre
+    if (slot !== null && pts[0] === PARKING.station) pts = [{ at: PARKING.station, xy: lotEdgeToward(point(pts[1])) }, ...pts.slice(1)];
+    if (slot !== null) { PARK.slots[slot] = null; slot = null; }   // leaves the parking (e.g. NoAssign)
+    anim = null;
     morphs = mph;
     setRoute([[here.x, here.y], ...pts], sts, lgs);
     noRedcap = nr;
@@ -288,12 +316,46 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
     last = time;
     if (veh.removed) return;                                // deleted by Reset
 
+    // Quarantine parking: driving into / out of the slot, standing in the slot, released (Assign or automatic)
+    if (anim) {
+      anim.t += dt;
+      const k = Math.min(anim.t / anim.dur, 1);
+      setXY([anim.from[0] + (anim.to[0] - anim.from[0]) * k, anim.from[1] + (anim.to[1] - anim.from[1]) * k], anim.angle);
+      if (k >= 1) { const then = anim.then; anim = null; then(); }
+      requestAnimationFrame(step);
+      return;
+    }
+    if (veh.mode === "parked") { requestAnimationFrame(step); return; }
+    if (veh.mode === "drive" && slot !== null) {
+      driven = lotExitAt(path, total, lengthAt(path, total, PARKING.station));   // where the road leaves the lot (no U-turn)
+      const from = PARK.xy[slot], p = path.getPointAtLength(driven);
+      PARK.slots[slot] = null;                              // the slot is free for the next vehicle
+      slot = null;
+      anim = { from: from, to: [p.x, p.y], t: 0, dur: PARK_MOVE,
+               angle: Math.atan2(p.y - from[1], p.x - from[0]) * 180 / Math.PI, then: () => {} };
+      requestAnimationFrame(step);
+      return;
+    }
+
     if (veh.mode === "drive") {
       driven += dt * SPEED;
 
       // reached the end of the queue at the next stop: join the queue
       const next = stopList[0];
-      if (next) {
+      if (next && next.parking) {
+        // Quarantine parking: a free slot -> drive in; full -> wait on the road before the lot (PARK.waiting)
+        const i = PARK.waiting.indexOf(veh);
+        const back = next.at - QUEUE_SPACING * (i === -1 ? PARK.waiting.length : i);
+        if (driven >= back) {
+          driven = back;
+          const free = PARK.slots.indexOf(null);
+          if (free !== -1 && (i === 0 || (i === -1 && PARK.waiting.length === 0))) {
+            if (i === 0) PARK.waiting.shift();
+            stopList.shift();
+            enterSlot(free, next);
+          } else if (i === -1) PARK.waiting.push(veh);
+        }
+      } else if (next) {
         const q = getQueue(next.station, next);
         const back = next.at - QUEUE_SPACING * q.list.length;   // place behind the last waiting vehicle
         if (driven >= back) {
@@ -405,6 +467,47 @@ function sendEnvelope(station, msg, number, color, caption = "", onBack = null) 
 // Stop with "delay": processed automatically, one vehicle at a time (e.g. Exports: download + packaging).
 const QUEUE_SPACING = 36;         // distance between waiting vehicles (vehicle 28 px + gap)
 const queues = {};                // station id -> { stop, list: [vehicles], button, ring, busy }
+
+// Quarantine parking (stations.js PARKING, map.js parkingSlots): slots[i] = vehicle or null,
+// waiting = vehicles on the road before the lot when all slots are taken
+const PARK = { xy: parkingSlots(), slots: parkingSlots().map(() => null), waiting: [], rings: new Set() };
+const PARK_TIME = 0.7;            // seconds in the slot (ring) before Assign / NoAssign or leaving
+const PARK_MOVE = 0.4;            // seconds to drive into / out of the slot
+
+// Distance along the path where it leaves the parking lot (first point outside the lot after "from")
+function lotExitAt(path, total, from) {
+  const P = PARKING;
+  for (let len = from; len <= total; len += 2) {
+    const p = path.getPointAtLength(len);
+    if (p.x < P.x || p.x > P.x + P.w || p.y < P.y || p.y > P.y + P.h) return len;
+  }
+  return total;
+}
+// Point on the lot edge on the way from the lot centre (station) towards [tx, ty]
+function lotEdgeToward([tx, ty]) {
+  const P = PARKING, [cx, cy] = point(P.station), dx = tx - cx, dy = ty - cy;
+  const kx = dx > 0 ? (P.x + P.w - cx) / dx : dx < 0 ? (P.x - cx) / dx : Infinity;
+  const ky = dy > 0 ? (P.y + P.h - cy) / dy : dy < 0 ? (P.y - cy) / dy : Infinity;
+  const k = Math.min(kx, ky);
+  return [cx + dx * k, cy + dy * k];
+}
+
+// Small ring around a parked vehicle: fills up in "seconds", then calls done()
+function parkRing([x, y], color, seconds, done) {
+  const r = 16, c = 2 * Math.PI * r;
+  const ring = el("circle", { cx: x, cy: y, r: r, class: "ring", stroke: color, style: "stroke-width: 3",
+                              "stroke-dasharray": c, "stroke-dashoffset": c, transform: `rotate(-90 ${x} ${y})` }, actionsLayer);
+  PARK.rings.add(ring);
+  ring.getBoundingClientRect();                              // let the browser draw the empty ring first
+  ring.style.transition = `stroke-dashoffset ${seconds}s linear`;
+  ring.style.strokeDashoffset = 0;
+  const gen = generation;
+  setTimeout(() => {
+    ring.remove();
+    PARK.rings.delete(ring);
+    if (gen === generation) done();                          // not after Reset
+  }, seconds * 1000);
+}
 
 function getQueue(station, stop) {
   if (!queues[station]) queues[station] = { stop: stop, list: [], button: null, ring: null, busy: false };
@@ -543,7 +646,7 @@ function toNoAssign(station) {                              // the first vehicle
   veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS, [], { noassign: "mask" }, [ANONYM_NOASSIGN]);   // anonymized in NoAssign (workflowFionaAnalyzer.php:283, :299)
   updateQueue(station);                                     // the next vehicle gets the buttons
 }
-const ASSIGN = { station: "quarantine", label: "Assign ▶", dx: 64, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
+const ASSIGN = { station: "quarantine", parking: true, label: "Assign ▶", dx: 64, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
                  alt: { label: "◀ NoAssign", dx: -64, dy: -55, width: 90, onClick: toNoAssign } };
 const IN_ASSIGN = { quarantine: "selected in Assign" };            // log when the vehicle leaves Quarantine for Assign
 const ASSIGN_ATTACH = { station: "assign", label: "Assign", dx: 0, dy: -46 };   // between the orange (y=320) and blue (y=388) lines, covers the "Assign" name   // DICOM from Attach does not pass Quarantine
@@ -612,7 +715,8 @@ const SOURCES = [
     stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Assign line
   { station: "migrate", label: "▶ Coupling List", width: 120, dx: 75, dy: 0, coupling: true,   // under the "Migrate" label
-    route: migrateLine.segments[1], stops: [ANONYM_MIGRATE], morphs: { anonym_migrate: "mask" },   // starts at cPACS, own track
+    route: migrateLine.segments[1], stops: [{ station: "quarantine", parking: true }, ANONYM_MIGRATE],   // starts at cPACS, own track
+    morphs: { anonym_migrate: "mask" },                     // parks in Quarantine for PARK_TIME, then leaves by itself
     logs: { quarantine: { text: "received, matched in coupling list, transfer request created automatically (populateIncoming.py)",
                           redcap: "populateIncoming.py <-> REDCap: coupling list matched, transfer request saved" } } },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
@@ -916,6 +1020,10 @@ document.getElementById("reset").addEventListener("click", () => {
     if (queues[station].ring) queues[station].ring.remove();
     delete queues[station];
   }
+  PARK.slots.fill(null);                                     // Quarantine parking empty
+  PARK.waiting.length = 0;
+  for (const ring of PARK.rings) ring.remove();
+  PARK.rings.clear();
   for (const source in sentFrom) delete sentFrom[source];
   examNumber = 0;
   logBody.replaceChildren();
