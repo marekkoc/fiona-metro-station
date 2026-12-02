@@ -745,7 +745,7 @@ const SOURCES = [
   { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "van" },
   { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "trailer" },
   // Clinical PACS -> Fiona directly (the user sends a study from cPACS): same way as from the scanners
-  { station: "cpacs", label: "▶ Send", width: 110, dx: -25, dy: 60,   // under Clinical PACS
+  { station: "cpacs", label: "▶ Send", width: 110, dx: -30, dy: 60,   // under Clinical PACS, left edge like the other source buttons
     route: [...importLine.segments[1], ...fromQuarantine],
     stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Assign line

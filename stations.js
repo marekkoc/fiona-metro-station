@@ -45,6 +45,7 @@
 // Updated: 2026-12-02 - Migrate name to the right; Duplicate and the Migrate band (y=260) lower
 // Updated: 2026-12-02 - "Email" -> "Email link": data are downloaded via the link, not sent by email
 // Updated: 2026-12-02 - Anonymization band around Fiona (ANON_BAND): all anonymization in the band; Fiona +40/+60, more room outside
+// Updated: 2026-12-02 - Clinical PACS, its Send button and CD Robot left, aligned with the other source buttons
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -85,9 +86,9 @@ const ANON_BAND = { gap: 10, width: 40, gaps: [
 // redcap: message to/from REDCap when a vehicle passes; shown on the board as a REDCap entry (EXAMPLE texts)
 const STATIONS = [
   // outside, left (sources): Clinical PACS top left, under it CD Robot (fed by NoAssign sendTo.php)
-  { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 120, y: 80, w: 170, h: 70, up: 30, font: 18,
+  { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 83, y: 80, w: 170, h: 70, up: 30, font: 18,
     log: "sent to Fiona (C-STORE)" },
-  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 120, y: 220, label: "left" },
+  { id: "cdrobot",    name: "CD Robot",          type: "external", x: 90, y: 220, label: "left" },
   { id: "scanners",   name: "Scanners",          type: "external", x: 210, y: 490, label: "belowright" },
   // Scanners at Haukeland (Bergen), names from DICOM headers (StationName HBEHUS..., ManufacturerModelName)
   { id: "skyra",      name: "MRI",               type: "external", x: 130, y: 430, label: "overbutton",
@@ -157,9 +158,9 @@ const LINES = [
       ["quadra", [165, 550], [165, 490], "scanners"],
   ]},
   { id: "migrate", name: "Migrate line", color: "#1565c0", segments: [
-      ["migrate", [460, 92], { at: "cpacs", xy: [120, 92] }],                   // request (token)
+      ["migrate", [460, 92], { at: "cpacs", xy: [83, 92] }],                   // request (token)
       // the study: cPACS -> Quarantine (down at x=612, out at x=636) -> y=320 -> Anonymization in the band -> rPACS
-      [{ at: "cpacs", xy: [120, 68] }, [612, 68], { at: "quarantine", xy: [612, 490] }, [636, 490], [636, 320],
+      [{ at: "cpacs", xy: [83, 68] }, [612, 68], { at: "quarantine", xy: [612, 490] }, [636, 490], [636, 320],
        [1170, 320], "anonym_migrate", { at: "rpacs", xy: [1170, 80] }],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
@@ -175,14 +176,14 @@ const LINES = [
       ["exports", "anonym_exports", [1450, 630], [1450, 710], "download"],      // 2: Download
       ["exports", [440, 630], "noassign"],                                      // 3: to NoAssign sendTo.php (from below)
       ["exports", "anonym_exports", "email"],                                   // 4: Email link
-      ["noassign", [420, 370], "anonym_exports_left", [162, 370], [162, 220], "cdrobot"],              // 5: NoAssign sendTo.php -> CD Robot
-      ["noassign", [420, 370], "anonym_exports_left", [162, 370], { at: "cpacs", xy: [162, 80] }],     // 6: NoAssign sendTo.php -> cPACS
+      ["noassign", [420, 370], "anonym_exports_left", [138, 370], [138, 220], "cdrobot"],              // 5: NoAssign sendTo.php -> CD Robot
+      ["noassign", [420, 370], "anonym_exports_left", [138, 370], { at: "cpacs", xy: [138, 80] }],     // 6: NoAssign sendTo.php -> cPACS
   ]},
   { id: "duplicate", name: "Duplicate line (project A -> project B)", color: "#c62828", twoWay: true, segments: [
       [{ at: "rpacs", xy: [1220, 68] }, [1040, 68], "duplicate"],
   ]},
   { id: "noassign", name: "NoAssign line", color: "#00838f", segments: [
-      [{ at: "quarantine", xy: [560, 490] }, [560, 350], "noassign", "anonym_noassign", [174, 350], { at: "cpacs", xy: [174, 80] }],
+      [{ at: "quarantine", xy: [560, 490] }, [560, 350], "noassign", "anonym_noassign", [150, 350], { at: "cpacs", xy: [150, 80] }],
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27); straight pieces, bus at y=950
   { id: "redcap", name: "REDCap line (metadata)", color: "#757575", dashed: true, twoWay: true, sharp: true, segments: [
