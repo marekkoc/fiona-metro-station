@@ -55,6 +55,7 @@
 // Updated: 2026-12-02 - new layout left -> right: button positions (Quarantine buttons under the lot, Exports targets, platforms)
 // Updated: 2026-12-02 - icons of stations left of Fiona (CD Robot) fly to the left (fly-left)
 // Updated: 2026-12-02 - waiting buttons: strong colour (strongColor), 8 thick rays
+// Updated: 2026-12-02 - waiting buttons: own clear colours for yellow, lime, pink (BUTTON_COLORS)
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -896,10 +897,16 @@ function migrateRequest(src) {
   });
 }
 
-// Strong shade (5th of 6) of the colour family of a vehicle colour (SOURCE_COLORS), for buttons and rays;
-// light shades (e.g. #fff3bf) are hard to see. A colour that is not in SOURCE_COLORS stays as it is.
+// Clear colour of the colour family of a vehicle colour (SOURCE_COLORS), for waiting buttons and their rays;
+// light shades (e.g. #fff3bf) are hard to see. Own colours where the 5th shade looks like something else on the map:
+// yellow (not orange like Exports), lime (not green like the Assign line), pink (not the metadata anonymization circle).
+// Other families: 5th of 6 shades. A colour that is not in SOURCE_COLORS stays as it is.
+const BUTTON_COLORS = new Map([[YELLOW, "#fcc419"], [SOURCE_COLORS.cpacs, "#94d82d"], [PINK, "#f06595"]]);
 function strongColor(color) {
-  for (const id in SOURCE_COLORS) if (SOURCE_COLORS[id].includes(color)) return SOURCE_COLORS[id][4];
+  for (const id in SOURCE_COLORS) {
+    const shades = SOURCE_COLORS[id];
+    if (shades.includes(color)) return BUTTON_COLORS.get(shades) || shades[4];
+  }
   return color;
 }
 
