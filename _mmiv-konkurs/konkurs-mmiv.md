@@ -57,3 +57,27 @@ Jak powstały (do powtórzenia):
 
 Jak powstała: ta sama kopia co obrazy, ale z ikonami logów, promieniami i pierścieniami; tempo ok. 1/3 (`speed = 0.33`), rozgrzewka 180 s.
 Brave bez okna sterowany przez protokół DevTools (skrypt Node `record.mjs`): czas strony przesuwany o 40 ms na klatkę (`Emulation.setVirtualTimePolicy`), zrzut każdej klatki (`Page.captureScreenshot`), 125 klatek → `ffmpeg -framerate 25 -i frame-%03d.png -c:v libx264 -pix_fmt yuv420p -crf 18 film.mp4`.
+
+## List do Noeski i Eli (wysyła Marek)
+
+Afiliacja z plakatu `mmiv_2025/2025_MMIV_conference_poster/2025_MMIV_Fiona_Poster_A0_v10.pdf`.
+Do: noeska@mmiv.no, eli.nina.eikefjord@hvl.no. Załączniki: `fiona-metro-mmiv-konkurs-70s.png` (albo `-60s.png`), `fiona-metro-mmiv-animacja-5s.mp4`.
+
+**Temat:** Image Contest 2026 – Kociński – Mind the Gap
+
+> Hi Noeska and Eli,
+>
+> I know I'm a day late (sorry!), but I hope I can still squeeze in an entry for the Image Contest. I've attached the image and, just for fun, a short 5-second animation of it.
+>
+> **Title:** Mind the Gap: Only Anonymized Data Leave Fiona
+>
+> **Authors:** Marek Kociński, Hauke Bartsch
+> MMIV, Department of Radiology, Haukeland University Hospital, Bergen
+> marek.michal.kocinski@helse-bergen.no, hauke.bartsch@helse-bergen.no
+>
+> **Caption:** How does a clinical scan become research data? This metro map of FIONA, the imaging research gateway at hospitals in Bergen (Haukeland) and Oslo (OUS, Ahus), follows each study: in through three gaps, parked in quarantine, assigned to a project, then anonymized in the striped band around the system. Every vehicle that leaves is striped: no patient identity travels further.
+>
+> If it's too late, no worries, I'll enjoy the conference anyway :)
+>
+> Thanks a lot!
+> Marek
