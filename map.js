@@ -1,6 +1,7 @@
 // Fiona Metro-Style Simulation - draws the static map (SVG)
 // Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 // Updated: 2026-12-01 - point(): { at, xy } = point of a parallel track next to a station (Migrate line)
+// Updated: 2026-12-02 - anonymization circles (ANON_TYPES, field anon in stations.js) and their legend entries
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -113,6 +114,21 @@ const LABEL_POS = {
   belowright: { dx: 10,  dy: 30,  anchor: "start" },
 };
 
+// Anonymization circles on the route: first centre at (x, y), the next one to the right (dir "h") or up (dir "v");
+// fill in style (CSS of .station circle would override the attribute)
+function drawAnonCircles(parent, { x, y, dir = "h", types, labelAt }) {
+  if (labelAt) el("text", { x: labelAt[0], y: labelAt[1], "text-anchor": "start" }, parent).textContent = "Anonymization";
+  let cx = x, cy = y;
+  types.forEach((t, i) => {
+    const a = ANON_TYPES[t];
+    if (i > 0) {
+      const step = ANON_TYPES[types[i - 1]].r + a.r;         // the circles touch
+      if (dir === "v") cy -= step; else cx += step;
+    }
+    el("circle", { cx: cx, cy: cy, r: a.r, class: "anon", style: `fill: ${a.color}; stroke: #212529; stroke-width: 2` }, parent);
+  });
+}
+
 const stationsLayer = el("g", {}, svg);
 for (const s of STATIONS) {
   const g = el("g", { class: "station " + s.type, "data-id": s.id }, stationsLayer);
@@ -126,9 +142,10 @@ for (const s of STATIONS) {
   }
   if (s.type === "external" || s.type === "open") {
     el("rect", { x: s.x - 14, y: s.y - 14, width: 28, height: 28, rx: 6 }, g);
-  } else {
+  } else if (!(s.anon && s.anon.replace)) {
     el("circle", { cx: s.x, cy: s.y, r: s.r || (s.type === "step" ? 8 : 12) }, g);   // r: own size (Quarantine)
   }
+  if (s.anon) drawAnonCircles(g, s.anon);
   const lp = LABEL_POS[s.label];
   const lineColor = s.line ? LINES.find(l => l.id === s.line).color : null;
   const t = el("text", { x: s.x + lp.dx, y: s.y + lp.dy, "text-anchor": lp.anchor }, g);
@@ -146,6 +163,13 @@ for (const line of LINES) {
   li.className = "legend-" + line.id;
   li.innerHTML = `<span class="swatch${line.dashed ? " dashed" : ""}" style="--c:${line.color}"></span>${line.name}`;
   legend.appendChild(li);
+}
+// anonymization types: in the list of station shapes
+const stationLegend = document.getElementById("station-legend");
+for (const t in ANON_TYPES) {
+  const a = ANON_TYPES[t], li = document.createElement("li");
+  li.innerHTML = `<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="${a.r}" style="fill: ${a.color}; stroke: #212529; stroke-width: 2"/></svg>${a.name}`;
+  stationLegend.appendChild(li);
 }
 
 // 4. Show REDCap on/off: body class "hide-redcap" hides REDCap lines, envelopes and board entries (CSS)

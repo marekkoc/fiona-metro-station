@@ -46,6 +46,10 @@
 // Updated: 2026-12-02 - rays also around all buttons waiting for the user (station buttons, NoAssign, Upload Coupling List)
 // Updated: 2026-12-02 - Assign (Attach) and Upload Coupling List buttons at y=354, between the orange and blue lines
 // Updated: 2026-12-02 - anonymized (stripes) also in Attach (WSI, PDF/JPG) and NoAssign, as in the Fiona code
+// Updated: 2026-12-02 - stripes start exactly in the big anonymization circle (lengthAtXY, maskOnly)
+// Updated: 2026-12-02 - anonymization stops (0.7 s) in NoAssign and Attach (WSI; PDF/JPG after Log in); queue follows its first vehicle's stop
+// Updated: 2026-12-02 - Send button at Clinical PACS: study sent directly to Fiona (green vehicles), like from the scanners
+// Updated: 2026-12-02 - Migrate study: Quarantine -> own Anonymization (ANONYM_MIGRATE) -> rPACS, not through Assign
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -70,7 +74,10 @@ function routePath(points) {
 // Distance along the path where it is closest to the station
 // from = start searching here (a route can pass the same station twice, e.g. rPACS -> Duplicate -> rPACS)
 function lengthAt(path, total, stationId, from = 0) {
-  const [sx, sy] = point(stationId);
+  return lengthAtXY(path, total, point(stationId), from);
+}
+// the same for a point [x, y] (e.g. the big anonymization circle)
+function lengthAtXY(path, total, [sx, sy], from = 0) {
   let best = from, bestDist = Infinity;
   for (let len = from; len <= total; len += 2) {
     const p = path.getPointAtLength(len);
@@ -143,9 +150,11 @@ const SOURCE_COLORS = {
   migrate:   ["#d0ebff", "#a5d8ff", "#74c0fc", "#4dabf7", "#339af0", "#1c7ed6"],   // blue
   duplicate: ["#ffe3e3", "#ffc9c9", "#ffa8a8", "#ff8787", "#fa5252", "#e03131"],   // red
   exports:   ["#fff4e6", "#ffe8cc", "#ffc078", "#ffa94d", "#fd7e14", "#e8590c"],   // orange
+  cpacs:     ["#d3f9d8", "#b2f2bb", "#8ce99a", "#69db7c", "#40c057", "#2f9e44"],   // green: studies sent directly from Clinical PACS
 };
 // Source stations get the middle shade of their vehicles' colour (inline style beats the CSS rule)
 for (const id in SOURCE_COLORS) {
+  if (byId[id].big) continue;                                 // big stations (Clinical PACS) stay dark, white name stays readable
   const shape = svg.querySelector(`.station[data-id="${id}"] rect, .station[data-id="${id}"] circle`);
   if (shape) shape.style.fill = SOURCE_COLORS[id][2];
 }
@@ -248,18 +257,25 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
       let redcapMsg;                                        // own REDCap message: { text, redcap }
       if (custom && typeof custom === "object") { redcapMsg = custom.redcap; custom = custom.text; }
       const text = custom || byId[p].log;
+      const prev = from;
       from = lengthAt(path, total, p, from);
-      if (text || morphs[p]) logList.push({ station: p, text: text, at: from, redcap: redcapMsg });   // morphs: also without a log text
+      const m = morphs[p], anon = byId[p].anon;
+      if (m === "mask" && anon) {
+        // anonymized exactly in the big circle (metadata, stations.js anon), not at the station centre
+        if (text) logList.push({ station: p, text: text, at: from, redcap: redcapMsg });
+        logList.push({ station: p, at: lengthAtXY(path, total, [anon.x, anon.y], prev), maskOnly: true });
+      } else if (text || m) logList.push({ station: p, text: text, at: from, redcap: redcapMsg, morph: m });   // morphs: also without a log text
     }
+    logList.sort((a, b) => a.at - b.at);                    // the big circle can be before the station centre (Anonymization)
   }
   setRoute(points, stops, logs);
 
   // new route from the current position (e.g. a study waiting for Assign is taken by NoAssign)
   // mph: new morphs for the new route (e.g. NoAssign: anonymized there)
-  veh.reroute = (pts, lgs = {}, nr = [], mph = {}) => {
+  veh.reroute = (pts, lgs = {}, nr = [], mph = {}, sts = []) => {
     const here = path.getPointAtLength(driven);
     morphs = mph;
-    setRoute([[here.x, here.y], ...pts], [], lgs);
+    setRoute([[here.x, here.y], ...pts], sts, lgs);
     noRedcap = nr;
     veh.points = pts;
     veh.mode = "drive";
@@ -293,8 +309,9 @@ function sendVehicle(points, source, stops = [], logs = {}, shape = "car", noRed
       // passed a station: log entry (the vehicle does not stop)
       while (logList.length && driven >= logList[0].at) {
         const entry = logList.shift();
+        if (entry.maskOnly) { masked = true; draw(current); continue; }   // in the big anonymization circle
         if (entry.text) logEntry(entry.station, entry.text, number, color);
-        const m = morphs[entry.station];                          // e.g. packed into ZIP in Exports
+        const m = entry.morph;                                    // e.g. packed into ZIP in Exports
         if (m === "mask") { masked = true; draw(current); }       // anonymized
         else if (m) draw(m);
         // module talks to REDCap: an envelope goes to REDCap and back
@@ -405,6 +422,7 @@ function releaseFirst(station) {
 
 function updateQueue(station) {
   const q = queues[station];
+  if (q.list.length && !q.button) q.stop = q.list[0].stop;   // the first vehicle's stop decides (Attach: WSI automatic, PDF/JPG Log in)
   if (q.stop.delay) { processNext(station); return; }
 
   // user action: only the first vehicle blinks; one button per station releases it
@@ -522,7 +540,7 @@ const NOASSIGN_LOGS = { quarantine: "selected in NoAssign (no project)",
 function toNoAssign(station) {                              // the first vehicle in Quarantine goes to NoAssign
   const q = queues[station];
   const veh = q.list.shift();
-  veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS, [], { noassign: "mask" });   // anonymized in NoAssign (workflowFionaAnalyzer.php:283, :299)
+  veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS, [], { noassign: "mask" }, [ANONYM_NOASSIGN]);   // anonymized in NoAssign (workflowFionaAnalyzer.php:283, :299)
   updateQueue(station);                                     // the next vehicle gets the buttons
 }
 const ASSIGN = { station: "quarantine", label: "Assign ▶", dx: 64, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
@@ -547,6 +565,14 @@ const ANONYM = { station: "anonym", delay: 1, startLog: "transfer request taken 
                           [0.9, "sent to Research PACS (storescu)"],
                           [0.9, "anonymizeAndSend.py <-> REDCap: transfer_date saved", "redcap:anonym"]] };
 const MASKED = { anonym: "mask" };
+// Migrate studies: own Anonymization station over the orange line (anonymizeAndSend.py, the same steps); REDCap envelope later
+const ANONYM_MIGRATE = { ...ANONYM, station: "anonym_migrate", events: ANONYM.events.filter(e => !(e[2] || "").startsWith("redcap:")) };
+// Anonymization in the modules: quick automatic stop (0.7 s) like ANONYM, stripes in the big circle after the station
+const ANONYM_NOASSIGN = { station: "noassign", delay: 0.7, startLog: "anonymization started (workflowFionaAnalyzer.php)",
+                          events: [[0.3, "burned-in text removed if needed (rewritepixel)"],
+                                   [0.6, "tags anonymized (anonymize)"]] };
+const ANONYM_WSI = { station: "attach", delay: 0.7, startLog: "anonymization started (process_tiff.sh)",
+                     events: [[0.5, "label and macro image removed (wsi-anon) or converted to DICOM and anonymized"]] };
 // Migrate (Migrate/index.php, php/queryClinicalPACS.php, php/moveFromClinicalPACS.php): coupling list from REDCap,
 // AccessionNumber checked in Clinical PACS (findscu), then C-MOVE (movescu); the browser runs the queue.
 // The study does not wait in Quarantine: populateIncoming.py finds it in the coupling list and creates the transfer request.
@@ -581,22 +607,25 @@ const SOURCES = [
   { station: "skyra", label: "▶ Send", width: 110, route: fromScanner("skyra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
   { station: "force", label: "▶ Send", width: 110, route: fromScanner("force"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "van" },
   { station: "quadra", label: "▶ Send", width: 110, route: fromScanner("quadra"), stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED, shape: "trailer" },
+  // Clinical PACS -> Fiona directly (the user sends a study from cPACS): same way as from the scanners
+  { station: "cpacs", label: "▶ Send", width: 110, dx: -120, route: [...importLine.segments[1], ...fromQuarantine],
+    stops: [ASSIGN, ANONYM], logs: IN_ASSIGN, morphs: MASKED },
   // Migrate asks Clinical PACS (C-MOVE), Clinical PACS sends the study to Fiona -> Assign line
   { station: "migrate", label: "▶ Coupling List", width: 120, dx: 75, dy: 0, coupling: true,   // under the "Migrate" label
-    route: migrateLine.segments[1], stops: [ANONYM], morphs: MASKED,   // the study starts at cPACS, own track (Migrate line)
-    logs: { assign: { text: "matched in coupling list, transfer request created automatically (populateIncoming.py)",
-                      redcap: "populateIncoming.py <-> REDCap: coupling list matched, transfer request saved" } } },
+    route: migrateLine.segments[1], stops: [ANONYM_MIGRATE], morphs: { anonym_migrate: "mask" },   // starts at cPACS, own track
+    logs: { quarantine: { text: "received, matched in coupling list, transfer request created automatically (populateIncoming.py)",
+                          redcap: "populateIncoming.py <-> REDCap: coupling list matched, transfer request saved" } } },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
   // width 110: the name is drawn over the button (label "overbutton")
   { station: "dicom", label: "▶ Upload", width: 110,
     route: fromFile("dicom", [...attachLine.segments[0], ...fromAssign]), stops: [ASSIGN_ATTACH, ANONYM], morphs: MASKED,
     logs: { attach: "DICOM zip uploaded, new study created" } },
   { station: "wsi", label: "▶ Upload", width: 110,
-    route: fromFile("wsi", ["yourfiles", ...attachLine.segments[1]]), stops: [], shape: "truck",
+    route: fromFile("wsi", ["yourfiles", ...attachLine.segments[1]]), stops: [ANONYM_WSI], shape: "truck",
     morphs: { attach: "mask" },                              // anonymized in Attach (process_tiff.sh:225 wsi-anon, :323 anonymize)
     logs: { attach: "WSI imported, anonymized (wsi-anon or DICOM + anonymize)" } },
   { station: "pdfjpg", label: "▶ Upload", width: 110,
-    route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in" }], shape: "small",
+    route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in", after: 0.7, afterStartLog: "PDF/JPG conversion to DICOM started" }], shape: "small",
     morphs: { attach: "mask" },                              // new DICOM with project/participant/event tags only (attachPDFToStudy.php:179)
     logs: { attach: "PDF/JPG converted to DICOM, only project, participant and event tags", rpacs: "added to existing study as new series" } },
   // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project

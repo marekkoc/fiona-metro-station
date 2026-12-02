@@ -34,8 +34,19 @@
 // Updated: 2026-12-01 - Anonymization at x=760, its REDCap branch joins the Exports branch at 45 degrees; Export line arrow at x=600
 // Updated: 2026-12-01 - Quarantine bigger (r: 16, map.js)
 // Updated: 2026-12-01 - Migrate line: own track for the study, parallel to the Assign line
+// Updated: 2026-12-02 - ANON_TYPES: two types of anonymization, circles at Anonymization, NoAssign, Attach (field anon)
+// Updated: 2026-12-02 - "Anonymization" labels at the NoAssign and Attach circles (labelAt); Assign name lower (above, y=376)
+// Updated: 2026-12-02 - Migrate study: cPACS -> Quarantine -> own Anonymization (anonym_migrate, y=290) -> rPACS, not through Assign
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
+
+// Two types of anonymization (checked in Fiona code 2026-12-02), drawn as filled circles next to the stations (field anon)
+// meta: DICOM tags, always (/home/processing/bin/anonymize; PDF/JPG: tags made from scratch by img2dcm)
+// image: pixels, only if needed (rewritepixel: burned-in text; wsi-anon: WSI label and macro image)
+const ANON_TYPES = {
+  meta:  { color: "#d6336c", r: 9, name: "anonymization: metadata (DICOM tags), always" },
+  image: { color: "#fab005", r: 6, name: "anonymization: image (burned-in text, WSI label), if needed" },
+};
 
 // Fiona zone (light background box)
 const FIONA_ZONE = { x: 200, y: 200, w: 860, h: 580 };
@@ -44,6 +55,10 @@ const FIONA_ZONE = { x: 200, y: 200, w: 860, h: 580 };
 // label: where the name is drawn: above | below | left | right | aboveleft | aboveright | belowleft | belowright
 //        overbutton = above the source button on the left (button width 110)
 // big: true = large system, drawn as a big "main station" with the name inside
+// anon: { x, y, dir, types, replace } = anonymization circles (ANON_TYPES) on the route, where the data are anonymized;
+//       first circle at (x, y), the next one: dir "h" = to the right, "v" = up (default "h");
+//       replace: true = the circles are the station itself (no white circle)
+//       labelAt: [x, y] = start of the "Anonymization" label (left end of the text)
 // line: the name is drawn in the colour of this line
 // log: text shown on the log board when a vehicle passes (EXAMPLE texts, not real Fiona logs yet)
 // redcap: message to/from REDCap when a vehicle passes; shown on the board as a REDCap entry (EXAMPLE texts)
@@ -69,18 +84,24 @@ const STATIONS = [
   { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 40, y: 750, label: "overbutton" },
   // inside Fiona
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",   x: 385,  y: 400, label: "overbuttonlow",
+    anon: { x: 391, y: 379, dir: "v", types: ["meta", "image"], labelAt: [403, 376] },   // touching NoAssign, on the route to cPACS; workflowFionaAnalyzer.php:283 rewritepixel, :299 anonymize
     redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 240,  y: 250, label: "rightup",
     redcap: "Migrate <-> REDCap: coupling list searched" },     // steps: vehicles.js MIGRATE
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 520,  y: 400, r: 16, label: "belowright",
     log: "received, stored in quarantine" },
-  { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 655,  y: 400, label: "abovehigh",
+  { id: "assign",     name: "Assign",            type: "module", line: "import",   x: 655,  y: 400, label: "above",
     log: "assigned to project, participant and event",
     redcap: "Assign <-> REDCap: project, participant and event saved" },
-  { id: "anonym",     name: "Anonymization",     type: "step",     x: 760,  y: 400, label: "above" },   // steps: vehicles.js ANONYM
+  { id: "anonym",     name: "Anonymization",     type: "step",     x: 760,  y: 400, label: "above",     // steps: vehicles.js ANONYM
+    anon: { x: 751, y: 400, types: ["meta", "image"], replace: true } },   // anonymizeAndSend.py: anonymize, rewritepixel
+  // Migrate studies: Quarantine -> anonymizeAndSend.py -> rPACS, not through Assign (populateIncoming.py assigns them)
+  { id: "anonym_migrate", name: "Anonymization", type: "step", x: 620, y: 290, label: "above",
+    anon: { x: 611, y: 290, types: ["meta", "image"], replace: true } },
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate",   x: 820,  y: 250, label: "overbutton",
     redcap: "Duplicate <-> REDCap: target project participant read" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",   x: 300,  y: 690, label: "belowright",
+    anon: { x: 322, y: 690, types: ["meta", "image"], labelAt: [345, 676] },          // touching Attach, on the WSI, PDF/JPG route; process_tiff.sh:225 wsi-anon, :323 anonymize; attachPDFToStudy.php:179
     redcap: "Attach <-> REDCap: project and study records read, saved" },
   { id: "exports",    name: "Exports",           type: "module", line: "export",   x: 1000, y: 520, label: "abovelefthigh",
     redcap: "Exports <-> REDCap: project and participant IDs read" },
@@ -106,9 +127,9 @@ const LINES = [
   ]},
   { id: "migrate", name: "Migrate line", color: "#1565c0", segments: [
       ["migrate", [240, 170], [330, 80], [330, 60], "cpacs"],                 // request (token)
-      // the study: cPACS -> Quarantine -> Assign -> Anonymization -> rPACS, parallel to the Assign line (12 px, always on its left side)
-      [{ at: "cpacs", xy: [380, 48] }, [532, 48], { at: "quarantine", xy: [532, 388] }, { at: "assign", xy: [655, 388] },
-       { at: "anonym", xy: [760, 388] }, [835, 388], [888, 335], { at: "rpacs", xy: [888, 60] }],
+      // the study: cPACS -> Quarantine (down at x=508, back up at x=532) -> own Anonymization (y=290, over the orange line) -> rPACS
+      [{ at: "cpacs", xy: [380, 48] }, [508, 48], { at: "quarantine", xy: [508, 388] }, [532, 388], [532, 290],
+       "anonym_migrate", [888, 290], { at: "rpacs", xy: [888, 60] }],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
       ["yourfiles", "attach", [405, 585], [470, 585], "assign"],                // DICOM
@@ -202,6 +223,9 @@ const STATION_DESC = {
                 in:   "Studies from quarantine; DICOM zip from Attach",
                 out:  "Assigned study to Anonymization",
                 action: "Assign: choose project, participant ID and event" },
+  anonym_migrate: { role: "Anonymization of studies moved by Migrate (anonymizeAndSend.py), the same as for Assign.",
+                in:   "Study from quarantine, assigned automatically by the coupling list (populateIncoming.py)",
+                out:  "Anonymized study to Research PACS" },
   anonym:     { role: "Removes or rewrites DICOM tags, replaces UIDs, removes burned-in text.",
                 in:   "Assigned study",
                 out:  "Anonymized study to Research PACS" },
