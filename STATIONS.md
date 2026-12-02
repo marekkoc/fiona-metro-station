@@ -10,6 +10,10 @@ Draft. Items marked `?` need checking. Station descriptions shown on click: `STA
 
 Left to right: sources on the left (Clinical PACS top left), Fiona in the middle, Research PACS top right and the Exports targets on the right. REDCap at the bottom edge of Fiona.
 
+**Anonymization band** around Fiona (`ANON_BAND`): all data leave Fiona through it, all anonymization circles are in it.
+Gaps only for incoming data that are not anonymized: Scanners, Your files, Clinical PACS -> Quarantine.
+Already anonymized data (Research PACS -> Exports, Duplicate) and the Migrate request cross the band without a gap and without circles.
+
 ## Stations
 
 | Station                     | Type             | Where          | Role                                                                    |
@@ -24,9 +28,12 @@ Left to right: sources on the left (Clinical PACS top left), Fiona in the middle
 | NoAssign                    | Fiona module     | Fiona, top left | quarantine -> Clinical PACS (anonymized); sendTo.php for Exports ZIPs  |
 | Quarantine                  | Fiona step       | Fiona, left    | parking lot (12 slots): incoming studies wait until Assign or NoAssign  |
 | Assign                      | Fiona module     | Fiona, middle  | user sets project, participant ID, event                                |
-| Anonymization               | Fiona step       | Fiona, middle  | anonymizeAndSend.py: tags (always), burned-in text (if needed)          |
-| Anonymization (Migrate)     | Fiona step       | Fiona, top     | anonymizeAndSend.py for studies moved by Migrate (not through Assign)   |
-| Attach                      | Fiona module     | Fiona, bottom left | upload own files (DICOM zip, WSI, PDF/JPG); anonymizes WSI, PDF/JPG |
+| Anonymization               | band step        | band, top      | anonymizeAndSend.py: tags (always), burned-in text (if needed)          |
+| Anonymization (Migrate)     | band step        | band, top      | anonymizeAndSend.py for studies moved by Migrate (not through Assign)   |
+| Anonymization (Attach)      | band step        | band, top      | WSI: wsi-anon or DICOM + anonymize; PDF/JPG: new DICOM, project tags only |
+| Anonymization (NoAssign)    | band step        | band, left     | workflowFionaAnalyzer.php: rewritepixel (if needed), anonymize          |
+| Pseudonymization (Exports)  | band step (x2)   | band, right and left | dcmodify: PatientID, PatientName, AccessionNumber (metadata only) |
+| Attach                      | Fiona module     | Fiona, bottom left | upload own files (DICOM zip, WSI, PDF/JPG)                          |
 | Duplicate                   | Fiona module     | Fiona, top right | copy data between projects, new PatientID                             |
 | Exports                     | Fiona module     | Fiona, right   | pseudonymize + package (ZIP) data from Research PACS                    |
 | REDCap                      | Fiona component  | Fiona, bottom  | metadata, routing rules, projects, participants                         |
@@ -35,19 +42,19 @@ Left to right: sources on the left (Clinical PACS top left), Fiona in the middle
 | Email link                  | target           | right          | encrypted 7z to download; link and password in two emails (hospital only) |
 | Download                    | target           | right          | ZIP to the user's computer (user clicks Download)                       |
 
-Anonymization circles (metadata: always; image: if needed) at Anonymization, Anonymization (Migrate), NoAssign and Attach (checked in Fiona code 2026-12-02).
+Anonymization circles (metadata: always; image: if needed) only in the band (checked in Fiona code 2026-12-02).
 
 ## Lines (data flows)
 
-1. **Assign line:** MRI / CT / PET -> Scanners -> Quarantine -> Assign -> Anonymization -> Research PACS;
+1. **Assign line:** MRI / CT / PET -> Scanners -> Quarantine -> Assign -> Anonymization (band) -> Research PACS;
    Clinical PACS (Send) -> Quarantine -> the same way
-2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE request); study: Clinical PACS -> Quarantine -> Anonymization (Migrate) -> Research PACS
+2. **Migrate line:** Migrate -> Clinical PACS (C-MOVE request); study: Clinical PACS -> Quarantine -> Anonymization (Migrate, band) -> Research PACS
    (own track; populateIncoming.py assigns the study, not through Assign)
-3. **Attach line:** DICOM -> Your files -> Attach -> Assign; WSI, PDF/JPG -> Your files -> Attach (anonymized) -> Research PACS
-4. **Export line:** Research PACS -> Exports (DICOM or NIfTI ZIP) -> Secure platforms (TSD / SAFE / HUNT Cloud) / Email link (7z) / Download;
-   Exports (ZIP) -> NoAssign sendTo.php (unzip) -> Clinical PACS / CD Robot (`createZipFileCmd.php:1159-1215`)
+3. **Attach line:** DICOM -> Your files -> Attach -> Assign; WSI, PDF/JPG -> Your files -> Attach -> Anonymization (Attach, band) -> Research PACS
+4. **Export line:** Research PACS -> Exports (DICOM or NIfTI ZIP) -> Pseudonymization (band) -> Secure platforms (TSD / SAFE / HUNT Cloud) / Email link (7z) / Download;
+   Exports (ZIP) -> NoAssign sendTo.php (unzip) -> Pseudonymization (band) -> Clinical PACS / CD Robot (`createZipFileCmd.php:1159-1215`)
 5. **Duplicate line:** Research PACS (project A) -> Duplicate -> Research PACS (project B)
-6. **NoAssign line:** Quarantine -> NoAssign (anonymized) -> Clinical PACS
+6. **NoAssign line:** Quarantine -> NoAssign -> Anonymization (NoAssign, band) -> Clinical PACS
 7. **REDCap line:** REDCap <-> Assign, Anonymization, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API, request + answer)
 
 ## Open questions
