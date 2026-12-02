@@ -46,3 +46,10 @@ Jak powstały (do powtórzenia):
   - `index.html`: sama mapa na całe okno (ukryte: tytuł, legenda, menu, opis, Log board); ukryte ikony logów, promienie przycisków i pierścienie postępu (`.flash, .btn-rays, .ring`);
   - `index.html`: `requestAnimationFrame` przez `setTimeout` (w trybie bez okna zegar klatek stoi), stały seed `Math.random` (20261202), animacja startuje sama z Vehicles = ∞;
   - `vehicles.js`: odstęp wysyłania 0,3–0,8 s, hamulec przy 2 czekających, Quarantine 4–8 s (przerwy 8–14 s, 30 %), Anonymization 3 s, WSI 2,5 s (pełny parking i kolejka przed rPACS).
+
+## Animacja 5 s
+
+`fiona-metro-mmiv-animacja-5s.mp4` (ten katalog): MP4 H.264, 1840 × 1080, 25 kl./s, 5 s, 0,7 MB.
+
+Jak powstała: ta sama kopia co obrazy, ale z ikonami logów, promieniami i pierścieniami; tempo ok. 1/3 (`speed = 0.33`), rozgrzewka 180 s.
+Brave bez okna sterowany przez protokół DevTools (skrypt Node `record.mjs`): czas strony przesuwany o 40 ms na klatkę (`Emulation.setVirtualTimePolicy`), zrzut każdej klatki (`Page.captureScreenshot`), 125 klatek → `ffmpeg -framerate 25 -i frame-%03d.png -c:v libx264 -pix_fmt yuv420p -crf 18 film.mp4`.
