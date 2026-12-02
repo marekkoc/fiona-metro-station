@@ -93,9 +93,13 @@
     .toggles { position: absolute; top: 10px; right: 12px; margin: 0; padding: 4px 10px; font-weight: 600;
                background: rgba(255,255,255,.9); border: 1px solid #dee2e6; border-radius: 6px; }
     .toggles input { accent-color: #757575; }
-    .toggles { display: flex; flex-direction: column; gap: 2px; }
+    .toggles { display: flex; flex-direction: column; gap: 1px; font-size: 11px; padding: 2px 6px; }   /* small: less over the map */
+    .toggles input[type="checkbox"] { width: 11px; height: 11px; vertical-align: -1px; }
+    .toggles .spin button { font-size: 7px; padding: 0 4px; }
+    .toggles .speed-value { min-width: 2.6em; padding: 0 2px; }
     /* Speed: predefined values (vehicles.js SPEEDS), arrows always visible */
     .speed-box { display: flex; align-items: center; gap: 6px; }
+    .menu-group { border-top: 1px solid #dee2e6; margin-top: 2px; padding-top: 3px; gap: 8px; }   /* menu: Speed, Animation groups */
     .speed-value { min-width: 3em; text-align: center; border: 1px solid #adb5bd; border-radius: 4px; padding: 0 4px; background: #fff; }
     .spin { display: inline-flex; flex-direction: column; }
     .spin button { font-size: 9px; line-height: 1; padding: 1px 6px; border: 1px solid #adb5bd; background: #f8f9fa; cursor: pointer; }
@@ -147,9 +151,9 @@
       <label><input type="checkbox" id="show-redcap" checked> Show REDCap</label>
       <label><input type="checkbox" id="show-info" checked> Show description</label>
       <label><input type="checkbox" id="show-legend" checked> Show legend</label>
-      <span class="speed-box">Speed <span id="speed" class="speed-value">1×</span><span class="spin"><button type="button" id="speed-up" aria-label="faster">▲</button><button type="button" id="speed-down" aria-label="slower">▼</button></span></span>
-      <label><input type="checkbox" id="auto"> Animation</label>
-      <span class="speed-box">Vehicles <span id="auto-count" class="speed-value">10</span><span class="spin"><button type="button" id="auto-up" aria-label="more">▲</button><button type="button" id="auto-down" aria-label="fewer">▼</button></span></span>
+      <span class="speed-box menu-group">Speed <span id="speed" class="speed-value">1×</span><span class="spin"><button type="button" id="speed-up" aria-label="faster">▲</button><button type="button" id="speed-down" aria-label="slower">▼</button></span></span>
+      <span class="speed-box menu-group"><label><input type="checkbox" id="auto"> Animation</label>
+        <span class="speed-box">Vehicles <span id="auto-count" class="speed-value">10</span><span class="spin"><button type="button" id="auto-up" aria-label="more">▲</button><button type="button" id="auto-down" aria-label="fewer">▼</button></span></span></span>
     </p>
     <p id="coords">x: –, y: –</p>
   </div>
