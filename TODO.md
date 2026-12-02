@@ -11,7 +11,6 @@ Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 - [ ] Bootstrap 5: buttons, toggles and panels with Bootstrap classes (layout done)
 - [ ] Educational mode: choose a path, step by step; big buttons (e.g. Assign / NoAssign) with a short description of what comes next
 - [ ] Quarantine as a big parking lot; unassigned vehicles disappear after a time (e.g. 20 s)
-- [ ] Anonymization as two circles: metadata (big, all data) and secondary capture (small, only some data)
 - [ ] Full code analysis: real data flow (not everything passes Anonymization), all data, token and config files, all called files; sources: fiona-analiza, Fiona-Packager, tar.gz package, FionaDocs (developer section)
 - [ ] Rebuild the map (maybe bigger)
 - [ ] Data shown as stacks / long trains (DICOM studies are large), not single cars; to be decided
