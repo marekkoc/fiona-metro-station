@@ -31,7 +31,3 @@ How does clinical data become research data? This metro map shows the data proce
 | `media/` | images and the 5 s animation (MP4, GIF) |
 
 No real patient data; the log texts are examples.
-
-## Authors
-
-Marek Kociński, Hauke Bartsch — MMIV, Department of Radiology, Haukeland University Hospital, Bergen
