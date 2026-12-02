@@ -43,6 +43,7 @@
 //          log entries without an examination (number null); after Request the button is "Coupling List" again
 // Updated: 2026-11-30 - "Request" after the upload: thick pulsing border (needs-action), hint on the board; envelope onBack
 // Updated: 2026-11-30 - blinking rays around the "Request" button (buttonRays)
+// Updated: 2026-12-02 - rays also around all buttons waiting for the user (station buttons, NoAssign, Upload Coupling List)
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -420,6 +421,7 @@ function updateQueue(station) {
       q.alt = actionButton(sx + a.dx, sy + a.dy, a.label, () => { removeButtons(); a.onClick(station); }, true, a.width);
       q.alt.querySelector("rect").style.stroke = q.list[0].color;
       q.alt.classList.add("pulse", "needs-action");
+      buttonRays(q.alt, q.list[0].color);                       // rays like "Request": user action needed
     }
     q.button = actionButton(sx + (q.stop.dx ?? 0), sy + (q.stop.dy ?? -62), q.stop.label, () => {
       removeButtons();
@@ -437,6 +439,7 @@ function updateQueue(station) {
     });
     q.button.querySelector("rect").style.stroke = q.list[0].color;   // border = colour of the vehicle it releases
     q.button.classList.add("pulse", "needs-action");                  // thick, pulsing border: user action needed
+    buttonRays(q.button, q.list[0].color);                            // rays like "Request"
   }
 }
 
@@ -706,6 +709,7 @@ function uploadCouplingList(btn) {
     }, true, 180);
     couplingButton.querySelector("rect").style.stroke = COUPLING_COLOR;
     couplingButton.classList.add("pulse", "needs-action");
+    buttonRays(couplingButton, COUPLING_COLOR);                // rays like "Request"
   }
   requestAnimationFrame(fly);
 }
