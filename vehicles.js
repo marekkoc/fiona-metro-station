@@ -44,6 +44,7 @@
 // Updated: 2026-11-30 - "Request" after the upload: thick pulsing border (needs-action), hint on the board; envelope onBack
 // Updated: 2026-11-30 - blinking rays around the "Request" button (buttonRays)
 // Updated: 2026-12-02 - rays also around all buttons waiting for the user (station buttons, NoAssign, Upload Coupling List)
+// Updated: 2026-12-02 - Assign (Attach) and Upload Coupling List buttons at y=354, between the orange and blue lines
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -524,7 +525,7 @@ function toNoAssign(station) {                              // the first vehicle
 const ASSIGN = { station: "quarantine", label: "Assign ▶", dx: 64, dy: -55, startLog: "in quarantine, waiting for Assign or NoAssign",
                  alt: { label: "◀ NoAssign", dx: -64, dy: -55, width: 90, onClick: toNoAssign } };
 const IN_ASSIGN = { quarantine: "selected in Assign" };            // log when the vehicle leaves Quarantine for Assign
-const ASSIGN_ATTACH = { station: "assign", label: "Assign", dx: 0, dy: -112 };  // over the "Assign" name   // DICOM from Attach does not pass Quarantine
+const ASSIGN_ATTACH = { station: "assign", label: "Assign", dx: 0, dy: -46 };   // between the orange (y=320) and blue (y=388) lines, covers the "Assign" name   // DICOM from Attach does not pass Quarantine
 // scanner -> Scanners -> Assign line
 // kind of file -> Your files -> rest of the route (rest starts at "yourfiles")
 const fromFile = (id, rest) => [...attachLine.segments.find(seg => seg[0] === id), ...rest.slice(1)];
@@ -693,7 +694,7 @@ function uploadCouplingList(btn) {
     couplingIcon.setAttribute("transform", `translate(${fx + (tx - 5 - fx) * t} ${fy - 10 + (ty + 44 - fy + 10) * t})`);   // ends at (650, 444), under the button
     if (t < 1) { requestAnimationFrame(fly); return; }
     // at Assign: the user uploads the file
-    couplingButton = actionButton(tx - 5, ty - 35, "Upload Coupling List", () => {   // (650, 365), the icon under it
+    couplingButton = actionButton(tx - 5, ty - 46, "Upload Coupling List", () => {   // (650, 354), the icon under it
       couplingButton = null;
       couplingIcon.remove();
       couplingIcon = null;
