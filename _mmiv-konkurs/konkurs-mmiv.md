@@ -32,6 +32,10 @@ Wybrany wariant C (storytelling), 60 słów:
 
 > How does a clinical scan become research data? This metro map of FIONA, the imaging research gateway at hospitals in Bergen (Haukeland) and Oslo (OUS, Ahus), follows each study: in through three gaps, parked in quarantine, assigned to a project, then anonymized in the striped band around the system. Every vehicle that leaves is striped: no patient identity travels further.
 
+Tłumaczenie (PL):
+
+> Jak skan kliniczny staje się danymi badawczymi? Ta mapa metra systemu FIONA, bramki dla danych obrazowych do badań naukowych w szpitalach w Bergen (Haukeland) i Oslo (OUS, Ahus), śledzi drogę każdego badania: wjazd przez jedną z trzech przerw, postój w kwarantannie, przypisanie do projektu, a potem anonimizacja w zakreskowanym pasie otaczającym system. Każdy pojazd, który wyjeżdża, jest zakreskowany: tożsamość pacjenta nie jedzie dalej.
+
 - Szpitale w Oslo z repozytorium Clara (`fiona-repos/Clara/VISION_AND_REQUIREMENTS.md:892-893`): OUS = Oslo University Hospital (Rikshospitalet, Ullevål, Radiumhospitalet, Aker), Ahus = Akershus University Hospital (Nordbyhagen, Lørenskog; Kongsvinger).
 - Fiona działa w obu (OUS, Ahus) — potwierdzone 2026-12-02.
 
