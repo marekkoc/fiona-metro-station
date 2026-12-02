@@ -15,6 +15,10 @@
     #map { width: 100%; height: auto; border: 1px solid #dee2e6; border-radius: 8px; }
     .zone { fill: #eef1f4; stroke: #9aa5b1; stroke-width: 3; }   /* neutral: yellow buttons and rays stay visible */
     .zone-label { font-size: 40px; font-weight: 700; fill: #495057; }
+    /* Anonymization band around Fiona (map.js 0c) */
+    .band-fill { fill: #fbeff3; }
+    .band-edge { stroke: #c2255c; stroke-width: 2; }
+    .band-label { font-size: 16px; font-weight: 800; letter-spacing: 4px; fill: #a61e4d; paint-order: stroke; stroke: #fbeff3; stroke-width: 4px; pointer-events: none; }
     .arrows path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 1; }
     .station text { font-size: 15px; font-weight: 600; fill: #212529; }
     .station text.line-label { font-size: 19px; font-weight: 800; }
@@ -138,7 +142,7 @@
   <!-- left column: map, description, log board -->
   <div class="col-xl-9" id="map-col">
   <div class="map-wrap">
-    <svg id="map" viewBox="0 0 1700 940" role="img" aria-label="Fiona data flow map"></svg>
+    <svg id="map" viewBox="-60 0 1840 1080" role="img" aria-label="Fiona data flow map"></svg>
     <p class="toggles">
       <label><input type="checkbox" id="show-redcap" checked> Show REDCap</label>
       <label><input type="checkbox" id="show-info" checked> Show description</label>

@@ -6,6 +6,7 @@
 // Updated: 2026-12-02 - new layout: anonymization circles to the left (dir "l"), sharp lines (REDCap)
 // Updated: 2026-12-02 - big stations: own size and font (w, h, font)
 // Updated: 2026-12-02 - "Fiona" name bigger, over the zone
+// Updated: 2026-12-02 - Anonymization band around Fiona (0c, ANON_BAND), stations without a name
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -44,13 +45,42 @@ function pathD(points, r = CORNER_RADIUS) {
 // 0. Fiona zone (background)
 const z = FIONA_ZONE;
 el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 24, class: "zone" }, svg);
-el("text", { x: z.x + z.w / 2, y: z.y - 15, "text-anchor": "middle", class: "zone-label" }, svg).textContent = "Fiona";   // over the zone
+el("text", { x: z.x + z.w / 2, y: z.y - ANON_BAND.gap - ANON_BAND.width - 15, "text-anchor": "middle", class: "zone-label" }, svg).textContent = "Fiona";   // over the band
 
 // 0b. Stripes pattern: anonymized vehicles (vehicles.js, masked)
 const defs = el("defs", {}, svg);
 const stripes = el("pattern", { id: "anon-stripes", patternUnits: "userSpaceOnUse", width: 6, height: 6,
                                 patternTransform: "rotate(45)" }, defs);
 el("rect", { width: 3, height: 6, fill: "rgba(33, 37, 41, 0.45)" }, stripes);
+
+// 0c. Anonymization band around Fiona (stations.js ANON_BAND): rounded like the zone, striped like anonymized vehicles,
+// with gaps (mask) for incoming data that are not anonymized
+{
+  const B = ANON_BAND, o = B.gap + B.width, R = 24;           // R: corner radius of the zone (rx above)
+  const rr = (x, y, w, h, r) => `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}` +
+    `A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+  const d = rr(z.x - o, z.y - o, z.w + 2 * o, z.h + 2 * o, R + o) + rr(z.x - B.gap, z.y - B.gap, z.w + 2 * B.gap, z.h + 2 * B.gap, R + B.gap);
+  const bandStripes = el("pattern", { id: "band-stripes", patternUnits: "userSpaceOnUse", width: 8, height: 8,
+                                      patternTransform: "rotate(45)" }, defs);
+  el("rect", { width: 3, height: 8, fill: "rgba(194, 37, 92, 0.3)" }, bandStripes);
+  const mask = el("mask", { id: "band-gaps", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: 4000, height: 4000 }, defs);
+  el("rect", { x: 0, y: 0, width: 4000, height: 4000, fill: "#fff" }, mask);
+  for (const [x, y, w, h] of B.gaps) el("rect", { x: x, y: y, width: w, height: h, fill: "#000" }, mask);
+  const band = el("g", { class: "anon-band", mask: "url(#band-gaps)" }, svg);
+  el("path", { d: d, "fill-rule": "evenodd", class: "band-fill" }, band);
+  el("path", { d: d, "fill-rule": "evenodd", fill: "url(#band-stripes)", class: "band-edge" }, band);
+  // gaps: the band is closed at both sides of each gap (a line across the band)
+  for (const [x, y, w, h] of B.gaps) {
+    const vertical = x + w <= z.x || x >= z.x + z.w;          // gap in the left or right side
+    const [a1, a2] = x + w <= z.x ? [z.x - o, z.x - B.gap] : x >= z.x + z.w ? [z.x + z.w + B.gap, z.x + z.w + o]
+                   : y + h <= z.y ? [z.y - o, z.y - B.gap] : [z.y + z.h + B.gap, z.y + z.h + o];
+    for (const c of vertical ? [y, y + h] : [x, x + w])
+      el("line", vertical ? { x1: a1, y1: c, x2: a2, y2: c, class: "band-edge" } : { x1: c, y1: a1, x2: c, y2: a2, class: "band-edge" }, svg);
+  }
+  // the name on the top and the bottom side, where no line crosses the band
+  for (const y of [z.y - B.gap - B.width / 2 + 6, z.y + z.h + B.gap + B.width / 2 + 6])
+    el("text", { x: z.x + z.w / 2, y: y, "text-anchor": "middle", class: "band-label" }, svg).textContent = "ANONYMIZATION";
+}
 
 // 1. Lines (drawn first, so stations are on top)
 const linesLayer = el("g", {}, svg);
@@ -169,6 +199,7 @@ for (const s of STATIONS) {
   }
   if (s.anon) drawAnonCircles(g, s.anon);
   const lp = LABEL_POS[s.label];
+  if (!lp) continue;                                        // no name (e.g. anonymization in the band)
   const lineColor = s.line ? LINES.find(l => l.id === s.line).color : null;
   const t = el("text", { x: s.x + lp.dx, y: s.y + lp.dy, "text-anchor": lp.anchor }, g);
   t.textContent = s.name;

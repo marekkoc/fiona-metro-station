@@ -59,6 +59,7 @@
 // Updated: 2026-12-02 - Speed x (0.5-4): all speeds and waiting times of the simulation
 // Updated: 2026-12-02 - Speed: predefined values (SPEEDS) with arrows
 // Updated: 2026-12-02 - Animation (ANIMATION.md): random sources, buttons pressed automatically (autoPress, autoTick)
+// Updated: 2026-12-02 - anonymization in the band: NoAssign and Attach stops and stripes at anonym_noassign, anonym_attach
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -675,7 +676,7 @@ const NOASSIGN_LOGS = { quarantine: "selected in NoAssign (no project)",
 function toNoAssign(station) {                              // the first vehicle in Quarantine goes to NoAssign
   const q = queues[station];
   const veh = q.list.shift();
-  veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS, [], { noassign: "mask" }, [ANONYM_NOASSIGN]);   // anonymized in NoAssign (workflowFionaAnalyzer.php:283, :299)
+  veh.reroute(NOASSIGN_ROUTE, NOASSIGN_LOGS, [], { anonym_noassign: "mask" }, [ANONYM_NOASSIGN]);   // anonymized in NoAssign (workflowFionaAnalyzer.php:283, :299)
   updateQueue(station);                                     // the next vehicle gets the buttons
 }
 const ASSIGN = { station: "quarantine", parking: true, label: "Assign ▶", dx: 100, dy: 80, startLog: "in quarantine, waiting for Assign or NoAssign",
@@ -703,10 +704,10 @@ const MASKED = { anonym: "mask" };
 // Migrate studies: own Anonymization station over the orange line (anonymizeAndSend.py, the same steps); REDCap envelope later
 const ANONYM_MIGRATE = { ...ANONYM, station: "anonym_migrate", events: ANONYM.events.filter(e => !(e[2] || "").startsWith("redcap:")) };
 // Anonymization in the modules: quick automatic stop (0.7 s) like ANONYM, stripes in the big circle after the station
-const ANONYM_NOASSIGN = { station: "noassign", delay: 0.7, startLog: "anonymization started (workflowFionaAnalyzer.php)",
+const ANONYM_NOASSIGN = { station: "anonym_noassign", delay: 0.7, startLog: "anonymization started (workflowFionaAnalyzer.php)",
                           events: [[0.3, "burned-in text removed if needed (rewritepixel)"],
                                    [0.6, "tags anonymized (anonymize)"]] };
-const ANONYM_WSI = { station: "attach", delay: 0.7, startLog: "anonymization started (process_tiff.sh)",
+const ANONYM_WSI = { station: "anonym_attach", delay: 0.7, startLog: "anonymization started (process_tiff.sh)",
                      events: [[0.5, "label and macro image removed (wsi-anon) or converted to DICOM and anonymized"]] };
 // Migrate (Migrate/index.php, php/queryClinicalPACS.php, php/moveFromClinicalPACS.php): coupling list from REDCap,
 // AccessionNumber checked in Clinical PACS (findscu), then C-MOVE (movescu); the browser runs the queue.
@@ -723,9 +724,9 @@ const EMAIL = { station: "email", delay: 2, startLog: "preparing two emails",
 // TSD as in uploadToTSD (createZipFileCmd.php:991-1156): REDCap read, ZIP upload (stream); the access token is not shown.
 // SAFE and HUNT Cloud are not in the Exports code yet (planned); shown the same way as TSD.
 const PLATFORMS = [
-  { name: "TSD",        uni: "UiO",  full: "University of Oslo",  x: 1255, width: 80 },   // row over the Secure platforms branch
-  { name: "SAFE",       uni: "UiB",  full: "University of Bergen", x: 1340, width: 80 },
-  { name: "HUNT Cloud", uni: "NTNU", full: "NTNU",                x: 1445, width: 120 },
+  { name: "TSD",        uni: "UiO",  full: "University of Oslo",  x: 1395, width: 80 },   // row over the Secure platforms branch
+  { name: "SAFE",       uni: "UiB",  full: "University of Bergen", x: 1480, width: 80 },
+  { name: "HUNT Cloud", uni: "NTNU", full: "NTNU",                x: 1585, width: 120 },
 ];
 const platformStop = p => ({ station: "tsd", delay: 3, startLog: `upload to ${p.name} started`,
               events: [[0.3, `Exports <-> REDCap: ${p.name} project info read (group, id, folder)`, "redcap:exports"],
@@ -759,11 +760,11 @@ const SOURCES = [
     logs: { attach: "DICOM zip uploaded, new study created" } },
   { station: "wsi", label: "▶ Upload", width: 110,
     route: fromFile("wsi", ["yourfiles", ...attachLine.segments[1]]), stops: [ANONYM_WSI], shape: "truck",
-    morphs: { attach: "mask" },                              // anonymized in Attach (process_tiff.sh:225 wsi-anon, :323 anonymize)
+    morphs: { anonym_attach: "mask" },                       // anonymized in the band (process_tiff.sh:225 wsi-anon, :323 anonymize)
     logs: { attach: "WSI imported, anonymized (wsi-anon or DICOM + anonymize)" } },
   { station: "pdfjpg", label: "▶ Upload", width: 110,
     route: fromFile("pdfjpg", ["yourfiles", ...attachLine.segments[1]]), stops: [{ station: "attach", label: "Log in", dx: 70, dy: 50, after: 0.7, afterStartLog: "PDF/JPG conversion to DICOM started" }], shape: "small",
-    morphs: { attach: "mask" },                              // new DICOM with project/participant/event tags only (attachPDFToStudy.php:179)
+    morphs: { anonym_attach: "mask" },                       // new DICOM with project/participant/event tags only (attachPDFToStudy.php:179)
     logs: { attach: "PDF/JPG converted to DICOM, only project, participant and event tags", rpacs: "added to existing study as new series" } },
   // NoAssign (FionaDocs): a study waiting in quarantine is sent to Clinical PACS without a project
   // Duplicate (FionaDocs): copy a study from a source project to a target project, new PatientID
@@ -779,18 +780,18 @@ const SOURCES = [
 // Each button is over its line (dx, dy = position of the button relative to Exports)
 const EXPORT_TARGETS = [
   // Secure platforms: "Send to..." opens step 3, the choice of the platform (stops set then, platformStop)
-  { station: "exports", label: "Send to…", platforms: true, width: 100, dx: 198, dy: -80,
+  { station: "exports", label: "Send to…", platforms: true, width: 100, dx: 255, dy: -80,
     route: [...toExports, ...exportSegs[1].slice(1)], stops: [EXPORT_QUEUE], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   // Exports -> NoAssign sendTo.php -> CD Robot (createZipFileCmd.php:1189-1215); button over the line to CD Robot
   { station: "exports", label: "CD Robot", width: 100, dx: -130, dy: 26,
     route: [...toExports, ...exportSegs[3].slice(1), ...toCdRobot], stops: [EXPORT_QUEUE, CDROBOT], noRedcap: ["noassign"], morphs: UNZIPPED,
     logs: { ...EXPORT_LOGS, noassign: "ZIP from Exports unzipped, birth date set to 19000101" } },
-  { station: "exports", label: "Download", width: 100, dx: 198, dy: 80,
+  { station: "exports", label: "Download", width: 100, dx: 255, dy: 80,
     route: [...toExports, ...exportSegs[2].slice(1)], stops: [EXPORT_QUEUE, DOWNLOAD], morphs: ZIPPED,
     logs: EXPORT_LOGS },
   // Email = secure download (Exports/index.php:266-271): encrypted 7z, link and password in two emails
-  { station: "exports", label: "Email link", width: 100, dx: 198, dy: 0,
+  { station: "exports", label: "Email link", width: 100, dx: 255, dy: 0,
     route: [...toExports, ...exportSegs[4].slice(1)], stops: [EXPORT_QUEUE, EMAIL], morphs: { rpacs: "mask", exports: "sevenz" },
     logs: { ...EXPORT_LOGS, exports: "pseudonymized, packaged (ZIP), hospital addresses checked, encrypted (7z with password)" } },
   // Exports -> NoAssign sendTo.php -> Clinical PACS (Exports createZipFileCmd.php:631-635, 1159-1188); button under the line
