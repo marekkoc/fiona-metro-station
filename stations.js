@@ -52,7 +52,7 @@
 // meta: DICOM tags, always (/home/processing/bin/anonymize; PDF/JPG: tags made from scratch by img2dcm)
 // image: pixels, only if needed (rewritepixel: burned-in text; wsi-anon: WSI label and macro image)
 const ANON_TYPES = {
-  meta:  { color: "#d6336c", r: 9, name: "anonymization: metadata (DICOM tags), always" },
+  meta:  { color: "#d6336c", r: 9, name: "anonymization: metadata (DICOM tags), always; alone: pseudonymization (Exports)" },
   image: { color: "#fab005", r: 6, name: "anonymization: image (burned-in text, WSI label), if needed" },
 };
 

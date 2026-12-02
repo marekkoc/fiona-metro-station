@@ -7,6 +7,7 @@
 // Updated: 2026-12-02 - big stations: own size and font (w, h, font)
 // Updated: 2026-12-02 - "Fiona" name bigger, over the zone
 // Updated: 2026-12-02 - Anonymization band around Fiona (0c, ANON_BAND), stations without a name
+// Updated: 2026-12-02 - legend: band, parking, direction arrow
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -222,6 +223,23 @@ const stationLegend = document.getElementById("station-legend");
 for (const t in ANON_TYPES) {
   const a = ANON_TYPES[t], li = document.createElement("li");
   li.innerHTML = `<svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="${a.r}" style="fill: ${a.color}; stroke: #212529; stroke-width: 2"/></svg>${a.name}`;
+  stationLegend.appendChild(li);
+}
+// band, parking, direction arrow: the same drawing (CSS classes, patterns) as on the map
+for (const [svgHtml, text] of [
+  [`<svg viewBox="0 0 60 22"><rect x="1" y="1" width="58" height="20" rx="6" class="band-fill"/>` +
+   `<rect x="1" y="1" width="58" height="20" rx="6" fill="url(#band-stripes)" class="band-edge"/></svg>`,
+   "anonymization band: all data leave Fiona through it; gaps = incoming data, not anonymized"],
+  [`<svg viewBox="0 0 46 30"><g class="parking"><rect x="1" y="1" width="44" height="28" rx="4"/>` +
+   `<rect x="4" y="4" width="18" height="10" rx="2" class="slot"/><rect x="24" y="4" width="18" height="10" rx="2" class="slot"/>` +
+   `<rect x="4" y="16" width="18" height="10" rx="2" class="slot"/><rect x="24" y="16" width="18" height="10" rx="2" class="slot"/></g></svg>`,
+   "Quarantine: parking, studies wait for Assign or NoAssign"],
+  [`<svg viewBox="0 0 60 22"><line x1="2" y1="11" x2="58" y2="11" stroke="#6c757d" stroke-width="8" stroke-linecap="round"/>` +
+   `<g class="arrows"><path d="M -4 -6 L 3 0 L -4 6" transform="translate(30 11)"/></g></svg>`,
+   "direction of data (lines without arrows: both ways)"],
+]) {
+  const li = document.createElement("li");
+  li.innerHTML = svgHtml + text;
   stationLegend.appendChild(li);
 }
 

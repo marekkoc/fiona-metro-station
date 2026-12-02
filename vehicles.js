@@ -60,6 +60,7 @@
 // Updated: 2026-12-02 - Speed: predefined values (SPEEDS) with arrows
 // Updated: 2026-12-02 - Animation (ANIMATION.md): random sources, buttons pressed automatically (autoPress, autoTick)
 // Updated: 2026-12-02 - anonymization in the band: NoAssign and Attach stops and stripes at anonym_noassign, anonym_attach
+// Updated: 2026-12-02 - legend: waiting vehicle, button, progress ring, request token, colours of the sources
 // Updated: 2026-11-30 - Migrate sends only a request (token on the Migrate line); the study starts at Clinical PACS;
 //          captions without technical names ("request", "subject list")
 // Updated: 2026-11-30 - Exports formats: drop-down menu DICOM / NIfTI for TSD, Download, Email; NIfTI parcel
@@ -807,9 +808,9 @@ const EXPORT_TARGETS = [
 const LEGEND_VEHICLES = [
   ["car", "MRI study, DICOM files"], ["van", "CT study"], ["trailer", "PET/CT study (PET + CT)"],
   ["truck", "WSI (pathology)"], ["small", "PDF/JPG"], ["zip", "ZIP (Exports)"], ["nifti", "NIfTI (Exports)"], ["sevenz", "encrypted 7z (Email link)"],
-  ["car", "anonymized (Research PACS)", true],
+  ["car", "anonymized / pseudonymized (after the band)", true],
 ];
-const LEGEND_ICONS = [["📄", "log entry"], ["✉️", "email"], ["💻", "download to the computer"], ["📤", "upload (secure platform)"], ["💿", "CD burned"]];
+const LEGEND_ICONS = [["📄", "log entry (with a caption: a file, e.g. the coupling list)"], ["✉️", "email"], ["💻", "download to the computer"], ["📤", "upload (secure platform)"], ["💿", "CD burned"]];
 const vehicleLegend = document.getElementById("vehicle-legend");
 const LEGEND_COLOR = "#ced4da";
 for (const [shapeName, text, masked] of LEGEND_VEHICLES) {
@@ -827,6 +828,60 @@ for (const [shapeName, text, masked] of LEGEND_VEHICLES) {
   }
   if (SHAPES[shapeName].text) el("text", { x: 0, y: 4, "text-anchor": "middle", "font-size": 11, "font-weight": 700 }, g).textContent = SHAPES[shapeName].text;
   li.append(lsvg, text);
+  vehicleLegend.appendChild(li);
+}
+{ // vehicle waiting for the user: rays around it (blinking on the map)
+  const li = document.createElement("li");
+  const lsvg = document.createElementNS(SVG_NS, "svg");
+  lsvg.setAttribute("viewBox", "-34 -34 68 68");
+  el("circle", { r: 26, fill: YELLOW[3], opacity: 0.3 }, lsvg);
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    el("line", { x1: Math.cos(a) * 19, y1: Math.sin(a) * 19, x2: Math.cos(a) * 32, y2: Math.sin(a) * 32,
+                 stroke: YELLOW[3], "stroke-width": 3, "stroke-linecap": "round" }, lsvg);
+  }
+  SHAPES.car.draw(el("g", {}, lsvg), LEGEND_COLOR);
+  li.append(lsvg, "waiting for the user");
+  vehicleLegend.appendChild(li);
+}
+{ // button: the user's turn (pulsing border, thick rays); Animation presses it automatically (flash)
+  const li = document.createElement("li");
+  const lsvg = document.createElementNS(SVG_NS, "svg");
+  lsvg.setAttribute("viewBox", "-66 -36 132 72");
+  for (let i = 0; i < 8; i++) {
+    const a = i * Math.PI / 4;
+    el("line", { x1: Math.cos(a) * 51, y1: Math.sin(a) * 22, x2: Math.cos(a) * 63, y2: Math.sin(a) * 34,
+                 stroke: "#fcc419", "stroke-width": 5, "stroke-linecap": "round" }, lsvg);
+  }
+  const b = el("g", { class: "action needs-action" }, lsvg);
+  el("rect", { x: -45, y: -16, width: 90, height: 32, rx: 6, style: "stroke: #fcc419" }, b);
+  el("text", { x: 0, y: 5, "text-anchor": "middle" }, b).textContent = "Assign ▶";
+  li.append(lsvg, "button: the user's turn (Animation: pressed automatically, flash)");
+  vehicleLegend.appendChild(li);
+}
+{ // progress ring: processing at a station or in a parking slot
+  const li = document.createElement("li");
+  const lsvg = document.createElementNS(SVG_NS, "svg");
+  lsvg.setAttribute("viewBox", "-26 -26 52 52");
+  const c = 2 * Math.PI * 20;
+  el("circle", { r: 20, class: "ring", stroke: "#fcc419", "stroke-dasharray": c, "stroke-dashoffset": c * 0.35, transform: "rotate(-90)" }, lsvg);
+  li.append(lsvg, "processing (e.g. anonymization, packaging, parking)");
+  vehicleLegend.appendChild(li);
+}
+{ // Migrate request: the token on the Migrate line
+  const li = document.createElement("li");
+  const lsvg = document.createElementNS(SVG_NS, "svg");
+  lsvg.setAttribute("viewBox", "-10 -10 20 20");
+  el("circle", { r: 7, fill: SOURCE_COLORS.migrate[4], stroke: "#212529", "stroke-width": 1.5 }, lsvg);
+  li.append(lsvg, "request (Migrate -> Clinical PACS), no patient data");
+  vehicleLegend.appendChild(li);
+}
+{ // vehicle colour = its source
+  const li = document.createElement("li");
+  const families = [["scanners", "scanners"], ["cpacs", "Clinical PACS"], ["dicom", "Your files"], ["migrate", "Migrate"],
+                    ["duplicate", "Duplicate"], ["exports", "Exports"]];
+  li.innerHTML = "colour = source: " + families.map(([id, name]) =>
+    `<span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 3px 0 6px;background:${SOURCE_COLORS[id][3]}"></span>${name}`).join("");
   vehicleLegend.appendChild(li);
 }
 { // REDCap message: the same envelope as on the REDCap line
