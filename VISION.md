@@ -3,7 +3,7 @@
 Created: 2026-11-27
 Updated: 2026-11-30
 
-1. Purpose: Simulation provides users comprehensive understanding how Fiona works, including data flow among Fiona's modules after sending data to Fiona. Simulation covers all Fiona's components including: REDCap, Clinical PACS, Research PACS, MRI/CT Scanners, TSD, SAFE, HUNT, CD-Robot, External Archives (eg. USB drive)
+1. Purpose: Simulation provides users comprehensive understanding how Fiona works, including data flow among Fiona's modules after sending data to Fiona. Simulation covers all Fiona's components including: CDMS (Clinical Data Management System: REDCap or Clara), Clinical PACS, Research PACS, MRI/CT Scanners, TSD, SAFE, HUNT, CD-Robot, External Archives (eg. USB drive)
 2. Audience: All Fiona users
 3. Map: Stations are modules and steps, lines are data flows, cars and trains are examinations and files
 4. Scope: Current state of Fiona, no future updates. One overview map; each module is one station. Detailed per-module views may be added later. 
@@ -17,7 +17,7 @@ Updated: 2026-11-30
    - Log entry: when a module writes to its log file, a small icon flashes
      at the station and the entry (time, module, message) appears on
      a separate log board; the vehicle does not stop.
-   - REDCap: every message sent to or received from REDCap is shown on
+   - CDMS: every message sent to or received from CDMS is shown on
      the board, like log entries.
    - Clicking a station shows its description.
-   - Toggles on the map show or hide layers: REDCap, station description, legend.
+   - Toggles on the map show or hide layers: CDMS, station description, legend.
