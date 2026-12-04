@@ -15,7 +15,7 @@ How does clinical data become research data? This metro map shows the data proce
 - Open the [live page](https://marekkoc.github.io/fiona-metro-station/), or open `index.html` directly in a browser (no server needed).
 - Send studies with the buttons on the left (scanners, Clinical PACS, your files) and follow them through Fiona.
 - Buttons with rays wait for you (e.g. Assign or NoAssign in Quarantine); click a station to see its description.
-- Menu (top right of the map): show REDCap, description and legend; **Speed** 0.5×–4×; **Animation** sends vehicles by itself and presses the buttons (**Vehicles**: 5 … ∞).
+- Menu (top right of the map): show **CDMS** (Clinical Data Management System: REDCap or Clara), description and legend; **Speed** 0.5×–4×; **Animation** sends vehicles by itself and presses the buttons (**Vehicles**: 5 … ∞).
 
 ## Files
 
