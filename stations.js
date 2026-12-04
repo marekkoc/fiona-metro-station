@@ -46,6 +46,7 @@
 // Updated: 2026-12-02 - "Email" -> "Email link": data are downloaded via the link, not sent by email
 // Updated: 2026-12-02 - Anonymization band around Fiona (ANON_BAND): all anonymization in the band; Fiona +40/+60, more room outside
 // Updated: 2026-12-02 - Clinical PACS, its Send button and CD Robot left, aligned with the other source buttons
+// Updated: 2026-12-04 - REDCap station shown as "CDMS" with caption "(REDCap / Clara)" (sub)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -121,7 +122,7 @@ const STATIONS = [
   { id: "exports",    name: "Exports",           type: "module", line: "export",    x: 1250, y: 630, label: "aboveright",
     redcap: "Exports <-> REDCap: project and participant IDs read" },
   // bottom edge of Fiona
-  { id: "redcap",     name: "REDCap",            type: "module",   big: true, x: 840, y: 950 },
+  { id: "redcap",     name: "CDMS", sub: "(REDCap / Clara)", type: "module", big: true, h: 24, up: 32, x: 840, y: 950 },   // box y 906-962: small gap above the Fiona zone bottom (970)
   // Anonymization band (ANON_BAND): all outgoing data are anonymized here (checked in Fiona code 2026-12-02)
   { id: "anonym",     name: "Anonymization",     type: "step", x: 1190, y: 183,     // steps: vehicles.js ANONYM
     anon: { x: 1190, y: 190, dir: "v", types: ["meta", "image"], replace: true } },   // anonymizeAndSend.py: anonymize, rewritepixel

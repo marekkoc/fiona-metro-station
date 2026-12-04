@@ -8,6 +8,7 @@
 // Updated: 2026-12-02 - "Fiona" name bigger, over the zone
 // Updated: 2026-12-02 - Anonymization band around Fiona (0c, ANON_BAND), stations without a name
 // Updated: 2026-12-02 - legend: band, parking, direction arrow
+// Updated: 2026-12-04 - big stations: optional caption under the name (sub)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -188,9 +189,11 @@ for (const s of STATIONS) {
     g.classList.add("big");
     const w = s.w || 124, h = s.h || 44, up = s.up || 0;    // own size (cPACS, rPACS: large systems); up: taller upwards only
     el("rect", { x: s.x - w / 2, y: s.y - h / 2 - up, width: w, height: h + up, rx: 10 }, g);
-    const t = el("text", { x: s.x, y: s.y + 5 - up / 2, "text-anchor": "middle" }, g);
+    const dy = s.sub ? -8 : 0;                              // sub: second, smaller line under the name
+    const t = el("text", { x: s.x, y: s.y + 5 - up / 2 + dy, "text-anchor": "middle" }, g);
     if (s.font) t.style.fontSize = s.font + "px";
     t.textContent = s.name;
+    if (s.sub) el("text", { x: s.x, y: s.y + 14 - up / 2, "text-anchor": "middle", class: "sub" }, g).textContent = s.sub;
     continue;
   }
   if (s.type === "external" || s.type === "open") {
