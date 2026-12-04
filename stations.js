@@ -47,6 +47,7 @@
 // Updated: 2026-12-02 - Anonymization band around Fiona (ANON_BAND): all anonymization in the band; Fiona +40/+60, more room outside
 // Updated: 2026-12-02 - Clinical PACS, its Send button and CD Robot left, aligned with the other source buttons
 // Updated: 2026-12-04 - REDCap station shown as "CDMS" with caption "(REDCap / Clara)" (sub)
+// Updated: 2026-12-04 - legend: "CDMS line (metadata)"
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -187,7 +188,7 @@ const LINES = [
       [{ at: "quarantine", xy: [560, 490] }, [560, 350], "noassign", "anonym_noassign", [150, 350], { at: "cpacs", xy: [150, 80] }],
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27); straight pieces, bus at y=950
-  { id: "redcap", name: "REDCap line (metadata)", color: "#757575", dashed: true, twoWay: true, sharp: true, segments: [
+  { id: "redcap", name: "CDMS line (metadata)", color: "#757575", dashed: true, twoWay: true, sharp: true, segments: [
       [[380, 950], [1250, 950]],                          // bus into the REDCap box
       ["assign", [840, 950]],
       ["anonym", [1190, 212], [1120, 212], [1120, 950]],  // anonymizeAndSend.py writes transfer_date; left of the Migrate track

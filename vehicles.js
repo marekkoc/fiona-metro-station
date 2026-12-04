@@ -70,6 +70,7 @@
 // Updated: 2026-12-01 - Secure platforms: "Send to..." then TSD (UiO) / SAFE (UiB) / HUNT Cloud (NTNU)
 // Updated: 2026-12-01 - Migrate study on its own track (migrateLine.segments[1]); Assign/NoAssign buttons at dx +-64
 // Updated: 2026-12-01 - request token slower (TOKEN_SPEED 80)
+// Updated: 2026-12-04 - legend: "CDMS message" (CDMS = REDCap or Clara)
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -902,7 +903,7 @@ for (const [shapeName, text, masked] of LEGEND_VEHICLES) {
   lsvg.setAttribute("viewBox", "-10 -8 20 16");
   el("rect", { x: -8, y: -6, width: 16, height: 12, rx: 2, fill: LEGEND_COLOR, stroke: "#212529", "stroke-width": 1.5 }, lsvg);
   el("path", { d: "M -8 -6 L 0 1 L 8 -6", fill: "none", stroke: "#212529", "stroke-width": 1.5 }, lsvg);
-  li.append(lsvg, "REDCap message");
+  li.append(lsvg, "CDMS message");
   vehicleLegend.appendChild(li);
 }
 for (const [icon, text] of LEGEND_ICONS) {
