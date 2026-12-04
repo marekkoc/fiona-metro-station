@@ -29,5 +29,6 @@ How does clinical data become research data? This metro map shows the data proce
 | `ANIMATION.md` | rules of the automatic animation |
 | `VISION.md`, `TODO.md` | goals and open tasks |
 | `media/` | images and the 5 s animation (MP4, GIF) |
+| `tools/capture-media.mjs` | captures media/ images and animation (headless Brave) |
 
 No real patient data; the log texts are examples.
