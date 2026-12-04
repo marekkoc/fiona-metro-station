@@ -8,7 +8,7 @@ Draft. Items marked `?` need checking. Station descriptions shown on click: `STA
 
 ## Layout (2026-12-02)
 
-Left to right: sources on the left (Clinical PACS top left), Fiona in the middle, Research PACS top right and the Exports targets on the right. REDCap at the bottom edge of Fiona.
+Left to right: sources on the left (Clinical PACS top left), Fiona in the middle, Research PACS top right and the Exports targets on the right. CDMS (Clinical Data Management System: REDCap or Clara) at the bottom edge of Fiona.
 
 **Anonymization band** around Fiona (`ANON_BAND`): all data leave Fiona through it, all anonymization circles are in it.
 Gaps only for incoming data that are not anonymized: Scanners, Your files, Clinical PACS -> Quarantine.
@@ -36,7 +36,7 @@ Already anonymized data (Research PACS -> Exports, Duplicate) and the Migrate re
 | Attach                      | Fiona module     | Fiona, bottom left | upload own files (DICOM zip, WSI, PDF/JPG)                          |
 | Duplicate                   | Fiona module     | Fiona, top right | copy data between projects, new PatientID                             |
 | Exports                     | Fiona module     | Fiona, right   | pseudonymize + package (ZIP) data from Research PACS                    |
-| REDCap                      | Fiona component  | Fiona, bottom  | metadata, routing rules, projects, participants                         |
+| CDMS (REDCap / Clara)       | Fiona component  | Fiona, bottom  | metadata, routing rules, projects, participants                         |
 | Research PACS               | external, both   | top right      | research archive, data visible to project users                         |
 | Secure platforms            | external, target | right          | TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); user chooses one              |
 | Email link                  | target           | right          | encrypted 7z to download; link and password in two emails (hospital only) |
@@ -55,10 +55,10 @@ Anonymization circles (metadata: always; image: if needed) only in the band (che
    Exports (ZIP) -> NoAssign sendTo.php (unzip) -> Pseudonymization (band) -> Clinical PACS / CD Robot (`createZipFileCmd.php:1159-1215`)
 5. **Duplicate line:** Research PACS (project A) -> Duplicate -> Research PACS (project B)
 6. **NoAssign line:** Quarantine -> NoAssign -> Anonymization (NoAssign, band) -> Clinical PACS
-7. **REDCap line:** REDCap <-> Assign, Anonymization, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API, request + answer)
+7. **CDMS line:** CDMS <-> Assign, Anonymization, Attach, NoAssign, Exports, Migrate, Duplicate (CDMS API, request + answer)
 
 ## Open questions
 
 - SAFE, HUNT Cloud: not in the Exports code yet (only TSD, `uploadToTSD`); code update planned
 - Other modules in package: Apply, User, Trace - stations or not?
-- REDCap at Anonymization (Migrate) (`transfer_date`), Attach WSI and `populateIncoming.py` (Quarantine): not shown yet
+- CDMS at Anonymization (Migrate) (`transfer_date`), Attach WSI and `populateIncoming.py` (Quarantine): not shown yet
