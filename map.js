@@ -9,6 +9,7 @@
 // Updated: 2026-12-02 - Anonymization band around Fiona (0c, ANON_BAND), stations without a name
 // Updated: 2026-12-02 - legend: band, parking, direction arrow
 // Updated: 2026-12-04 - big stations: optional caption under the name (sub)
+// Updated: 2026-12-04 - station panel: "CDMS" row (CDMS = REDCap or Clara)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -265,7 +266,7 @@ const info = document.getElementById("info");
 function showInfo(g) {
   const s = byId[g.dataset.id], d = STATION_DESC[s.id] || {};
   const rows = [["Role", d.role], ["In", d.in], ["Out", d.out], ["User action", d.action],
-                ["REDCap", s.redcap ? s.redcap.split(": ")[1] : null]];
+                ["CDMS", s.redcap ? s.redcap.split(": ")[1] : null]];
   info.replaceChildren();
   info.appendChild(document.createElement("h2")).textContent = s.name;   // HTML, not el() (el makes SVG elements)
   const dl = document.createElement("dl");

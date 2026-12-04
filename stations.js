@@ -48,6 +48,7 @@
 // Updated: 2026-12-02 - Clinical PACS, its Send button and CD Robot left, aligned with the other source buttons
 // Updated: 2026-12-04 - REDCap station shown as "CDMS" with caption "(REDCap / Clara)" (sub)
 // Updated: 2026-12-04 - legend: "CDMS line (metadata)"
+// Updated: 2026-12-04 - STATION_DESC: CDMS instead of REDCap, full name in the CDMS description
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -257,7 +258,7 @@ const STATION_DESC = {
                 out:  "Pseudonymized study (birth date 19000101) to Clinical PACS; Exports ZIP to Clinical PACS or CD Robot",
                 action: "Select the study in NoAssign" },
   migrate:    { role: "Copies studies from Clinical PACS for entries in a coupling list (uploaded in Assign first).",
-                in:   "Coupling list (REDCap)",
+                in:   "Coupling list (CDMS)",
                 out:  "C-MOVE request to Clinical PACS; the study comes to quarantine and is assigned automatically (populateIncoming.py)",
                 action: "Upload the coupling list (csv) in Assign first; then search it, validate in Clinical PACS, start moving (keep the page open)" },
   quarantine: { role: "Incoming studies wait here until they are assigned.",
@@ -297,8 +298,8 @@ const STATION_DESC = {
                 in:   "Studies from Research PACS",
                 out:  "Secure platforms (TSD, SAFE, HUNT Cloud), Download, Email link; Clinical PACS and CD Robot via NoAssign",
                 action: "Select studies and the target" },
-  redcap:     { role: "Database: projects, participants, events and study metadata.",
-                in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (REDCap API)",
+  redcap:     { role: "Clinical Data Management System (CDMS: REDCap or Clara). Database: projects, participants, events and study metadata.",
+                in:   "Requests from Assign, Attach, NoAssign, Exports, Migrate, Duplicate (CDMS API)",
                 out:  "Answers to the modules" },
   tsd:        { role: "Secure platforms for sensitive research data: TSD (University of Oslo), SAFE (University of Bergen), HUNT Cloud (NTNU).",
                 in:   "Package uploaded by Exports to the chosen platform",
