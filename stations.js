@@ -47,8 +47,9 @@
 // Updated: 2026-12-02 - Anonymization band around Fiona (ANON_BAND): all anonymization in the band; Fiona +40/+60, more room outside
 // Updated: 2026-12-02 - Clinical PACS, its Send button and CD Robot left, aligned with the other source buttons
 // Updated: 2026-12-04 - REDCap station shown as "CDMS" with caption "(REDCap / Clara)" (sub)
-// Updated: 2026-12-04 - legend: "CDMS line (metadata)"
+// Updated: 2026-12-04 - legend: "CDMS line (metadata)", with the CDMS full name
 // Updated: 2026-12-04 - STATION_DESC: CDMS instead of REDCap, full name in the CDMS description
+// Updated: 2026-12-04 - board messages: "<-> CDMS:" instead of "<-> REDCap:"
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -107,22 +108,22 @@ const STATIONS = [
   { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 130, y: 850, label: "overbutton" },
   // inside Fiona, left part
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 460, y: 250, label: "right",
-    redcap: "Migrate <-> REDCap: coupling list searched" },     // steps: vehicles.js MIGRATE
+    redcap: "Migrate <-> CDMS: coupling list searched" },     // steps: vehicles.js MIGRATE
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",  x: 440, y: 350, label: "above",
-    redcap: "NoAssign <-> REDCap: quarantine records read, status saved" },
+    redcap: "NoAssign <-> CDMS: quarantine records read, status saved" },
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 600, y: 490, parking: true, label: "belowparking",   // drawn as PARKING
     log: "received, stored in quarantine" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",    x: 470, y: 790, label: "belowright",
-    redcap: "Attach <-> REDCap: project and study records read, saved" },
+    redcap: "Attach <-> CDMS: project and study records read, saved" },
   // inside Fiona, main flow (y=490) and the Migrate band (y=320)
   { id: "assign",     name: "Assign",            type: "module", line: "import",    x: 840, y: 490, label: "above",
     log: "assigned to project, participant and event",
-    redcap: "Assign <-> REDCap: project, participant and event saved" },
+    redcap: "Assign <-> CDMS: project, participant and event saved" },
   // inside Fiona, right part
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate", x: 1040, y: 270, label: "overbutton",
-    redcap: "Duplicate <-> REDCap: target project participant read" },
+    redcap: "Duplicate <-> CDMS: target project participant read" },
   { id: "exports",    name: "Exports",           type: "module", line: "export",    x: 1250, y: 630, label: "aboveright",
-    redcap: "Exports <-> REDCap: project and participant IDs read" },
+    redcap: "Exports <-> CDMS: project and participant IDs read" },
   // bottom edge of Fiona
   { id: "redcap",     name: "CDMS", sub: "(REDCap / Clara)", type: "module", big: true, h: 24, up: 32, x: 840, y: 950 },   // box y 906-962: small gap above the Fiona zone bottom (970)
   // Anonymization band (ANON_BAND): all outgoing data are anonymized here (checked in Fiona code 2026-12-02)
@@ -189,7 +190,7 @@ const LINES = [
       [{ at: "quarantine", xy: [560, 490] }, [560, 350], "noassign", "anonym_noassign", [150, 350], { at: "cpacs", xy: [150, 80] }],
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27); straight pieces, bus at y=950
-  { id: "redcap", name: "CDMS line (metadata)", color: "#757575", dashed: true, twoWay: true, sharp: true, segments: [
+  { id: "redcap", name: "CDMS: Clinical Data Management System (REDCap or Clara) line (metadata)", color: "#757575", dashed: true, twoWay: true, sharp: true, segments: [
       [[380, 950], [1250, 950]],                          // bus into the REDCap box
       ["assign", [840, 950]],
       ["anonym", [1190, 212], [1120, 212], [1120, 950]],  // anonymizeAndSend.py writes transfer_date; left of the Migrate track

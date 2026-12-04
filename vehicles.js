@@ -71,6 +71,7 @@
 // Updated: 2026-12-01 - Migrate study on its own track (migrateLine.segments[1]); Assign/NoAssign buttons at dx +-64
 // Updated: 2026-12-01 - request token slower (TOKEN_SPEED 80)
 // Updated: 2026-12-04 - legend: "CDMS message" (CDMS = REDCap or Clara)
+// Updated: 2026-12-04 - board messages: "<-> CDMS:" instead of "<-> REDCap:"
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -712,7 +713,7 @@ const UNZIPPED = { rpacs: "mask", exports: "zip", noassign: "car" };
 const ANONYM = { station: "anonym", delay: 1, startLog: "transfer request taken by anonymizeAndSend.py",
                  events: [[0.4, "tags anonymized, UIDs replaced, burned-in text removed (if detected)"],
                           [0.9, "sent to Research PACS (storescu)"],
-                          [0.9, "anonymizeAndSend.py <-> REDCap: transfer_date saved", "redcap:anonym"]] };
+                          [0.9, "anonymizeAndSend.py <-> CDMS: transfer_date saved", "redcap:anonym"]] };
 const MASKED = { anonym: "mask" };
 // Migrate studies: own Anonymization station over the orange line (anonymizeAndSend.py, the same steps); REDCap envelope later
 const ANONYM_MIGRATE = { ...ANONYM, station: "anonym_migrate", events: ANONYM.events.filter(e => !(e[2] || "").startsWith("redcap:")) };
@@ -742,7 +743,7 @@ const PLATFORMS = [
   { name: "HUNT Cloud", uni: "NTNU", full: "NTNU",                x: 1585, width: 120 },
 ];
 const platformStop = p => ({ station: "tsd", delay: 3, startLog: `upload to ${p.name} started`,
-              events: [[0.3, `Exports <-> REDCap: ${p.name} project info read (group, id, folder)`, "redcap:exports"],
+              events: [[0.3, `Exports <-> CDMS: ${p.name} project info read (group, id, folder)`, "redcap:exports"],
                        [2.6, `ZIP uploaded to ${p.name} (${p.full})`, "📤", "ZIP"]] });
 // CD Robot: NoAssign sendTo.php sends the unzipped DICOM files (storescu); the robot burns the CD itself
 const CDROBOT = { station: "cdrobot", delay: 3, startLog: "DICOM files received from NoAssign (storescu), burning CD",
@@ -765,7 +766,7 @@ const SOURCES = [
     route: migrateLine.segments[1], stops: [{ station: "quarantine", parking: true }, ANONYM_MIGRATE],   // starts at cPACS, own track
     morphs: { anonym_migrate: "mask" },                     // parks in Quarantine for PARK_TIME, then leaves by itself
     logs: { quarantine: { text: "received, matched in coupling list, transfer request created automatically (populateIncoming.py)",
-                          redcap: "populateIncoming.py <-> REDCap: coupling list matched, transfer request saved" } } },
+                          redcap: "populateIncoming.py <-> CDMS: coupling list matched, transfer request saved" } } },
   // Your files (Attach, see _docs/grafy/attach-enduser): three kinds of files
   // width 110: the name is drawn over the button (label "overbutton")
   { station: "dicom", label: "▶ Upload", width: 110,
@@ -939,7 +940,7 @@ function uploadCouplingList(btn) {
       couplingIcon.remove();
       couplingIcon = null;
       logEntry("assign", "coupling list uploaded (csv)", null, COUPLING_COLOR);
-      sendEnvelope("assign", "Assign <-> REDCap: coupling list imported (csv)", null, COUPLING_COLOR, "",
+      sendEnvelope("assign", "Assign <-> CDMS: coupling list imported (csv)", null, COUPLING_COLOR, "",
                    () => logEntry("migrate", "coupling list ready: click Request", null, COUPLING_COLOR));
       couplingLoaded = true;
       couplingBusy = false;
@@ -961,8 +962,8 @@ const TOKEN_SPEED = 80;                                      // pixels per secon
 function migrateRequest(src) {
   const gen = generation, c = COUPLING_COLOR;
   const later = (sec, fn) => setTimeout(() => { if (gen === generation) fn(); }, sec * 1000 / speed);
-  sendEnvelope("migrate", "Migrate <-> REDCap: subject list (coupling list) searched", null, c, "subject list", () => {
-    logEntry("migrate", "subject list received from REDCap", null, c);
+  sendEnvelope("migrate", "Migrate <-> CDMS: subject list (coupling list) searched", null, c, "subject list", () => {
+    logEntry("migrate", "subject list received from CDMS", null, c);
     later(0.3, () => logEntry("migrate", "study found in Clinical PACS", null, c));
     later(0.7, () => {
       logEntry("migrate", "request sent to Clinical PACS: send the study to Fiona", null, c);
