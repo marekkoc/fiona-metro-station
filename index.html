@@ -6,6 +6,7 @@
      Updated: 2026-12-07 - Access control: building and padlocks (styles, legend)
      Updated: 2026-12-07 - simulations of single stations: zoom in on the map (tutorials.js, sims/), bar with ✕
      Updated: 2026-12-07 - styles of the Access control scene (sims/access-control.js)
+     Updated: 2026-12-07 - Access control scene: Step / Auto modes, current station, disabled case buttons
      Open directly in the browser (file://), no server needed (Bootstrap CSS comes from the CDN). -->
 <html lang="en">
 <head>
@@ -178,6 +179,14 @@
     .sim-msg { font: 14px ui-monospace, monospace; fill: #ffd43b; }
     .sim-icon { font-size: 24px; pointer-events: none; }
     .sim-token circle { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 2px #212529); }
+    .sim-msg-new { fill: #fff; font-weight: 700; }
+    #sim-layer .sim-current circle, #sim-layer .sim-current rect { stroke: #fab005; stroke-width: 6; }
+    #sim-layer .sim-current text { fill: #e8590c; }   /* the current station: its name in orange too (the token covers the circle) */
+    .action.sim-mode rect { fill: #fff; stroke: #212529; }
+    .action.sim-mode text { fill: #212529; }
+    .action.sim-mode.sim-active rect { fill: #212529; stroke: #ffd43b; }
+    .action.sim-mode.sim-active text { fill: #fff; }
+    .action.sim-disabled { opacity: 0.35; pointer-events: none; }
   </style>
 </head>
 <body>
