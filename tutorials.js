@@ -5,7 +5,8 @@
 // A click on a padlock (field access in stations.js) opens Access control for that module.
 // Each simulation is its own file sims/<name>.js, loaded on the first click; it sets SIM_SCENES[station id].
 // Direct link: index.html#<station id>. Relative paths only: works from file:// and from applications/Tutorials/.
-// Loaded after map.js and vehicles.js (uses svg, el, byId, stationsLayer; the sim layer must be on top).
+// Loaded after map.js and vehicles.js (uses svg, el, byId, stationsLayer, stationLegend; the sim layer must be on top).
+// Updated: 2026-12-07 - legend: zoom badge
 
 // station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16])
 const SIMULATIONS = {
@@ -81,6 +82,14 @@ for (const id in SIMULATIONS) {
   el("circle", { r: 11 }, g);
   el("path", { d: "M -5 0 H 5 M 0 -5 V 5" }, g);
   g.addEventListener("click", e => { e.stopPropagation(); openSimulation(id); });
+}
+
+// legend: the zoom badge, after the padlock (map.js stationLegend)
+{
+  const li = document.createElement("li");
+  li.innerHTML = `<svg viewBox="-13 -13 26 26"><g class="sim-badge"><circle r="11"/><path d="M -5 0 H 5 M 0 -5 V 5"/></g></svg>` +
+                 "zoom in: detailed simulation of the station";
+  stationLegend.appendChild(li);
 }
 
 // padlocks: Access control for this module
