@@ -51,6 +51,7 @@
 // Updated: 2026-12-04 - STATION_DESC: CDMS instead of REDCap, full name in the CDMS description
 // Updated: 2026-12-04 - board messages: "<-> CDMS:" instead of "<-> REDCap:"
 // Updated: 2026-12-07 - Fiona zone 20 px wider to the right (Export button inside); Pseudonymization (Exports) in the band x=1400
+// Updated: 2026-12-07 - NoAssign (y=390) and the main row (Scanners, Quarantine, Assign: y=530) 40 px lower: NoAssign apart from Migrate
 // Updated: 2026-12-07 - Access control (AC.php): building "access" (type building) and field access (padlock) at modules with login
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
@@ -65,7 +66,7 @@ const ANON_TYPES = {
 
 // Quarantine as a parking lot: x, y = top left corner, w x h px, cols x rows slots, pad = border inside the lot.
 // map.js draws it under the vehicles (parkingSlots() = slot centres); vehicles.js parks the vehicles in its slots
-const PARKING = { station: "quarantine", x: 503, y: 442, w: 194, h: 96, cols: 3, rows: 4, pad: 4 };   // 12 slots 62 x 22
+const PARKING = { station: "quarantine", x: 503, y: 482, w: 194, h: 96, cols: 3, rows: 4, pad: 4 };   // 12 slots 62 x 22
 
 // Fiona zone (light background box)
 // Layout left -> right (2026-12-02): sources on the left (Clinical PACS top left), Fiona in the middle,
@@ -75,7 +76,7 @@ const FIONA_ZONE = { x: 360, y: 210, w: 1010, h: 760 };   // w: room for the Exp
 // Anonymization band around Fiona (map.js 0c): all data leave Fiona through it, the anonymization circles are in it.
 // gap, width: px from the Fiona zone; gaps: [x, y, w, h] = openings for incoming data that are not anonymized
 const ANON_BAND = { gap: 10, width: 40, gaps: [
-  [300, 470, 60, 40],    // Scanners -> Quarantine
+  [300, 510, 60, 40],    // Scanners -> Quarantine
   [300, 770, 60, 40],    // Your files -> Attach
   [570, 150, 60, 60],    // Clinical PACS -> Quarantine (green, blue)
 ]};
@@ -98,13 +99,13 @@ const STATIONS = [
   { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 83, y: 80, w: 170, h: 70, up: 30, font: 18,
     log: "sent to Fiona (C-STORE)" },
   { id: "cdrobot",    name: "CD Robot",          type: "external", x: 90, y: 220, label: "left" },
-  { id: "scanners",   name: "Scanners",          type: "external", x: 210, y: 490, label: "belowright" },
+  { id: "scanners",   name: "Scanners",          type: "external", x: 210, y: 530, label: "belowright" },
   // Scanners at Haukeland (Bergen), names from DICOM headers (StationName HBEHUS..., ManufacturerModelName)
-  { id: "skyra",      name: "MRI",               type: "external", x: 130, y: 430, label: "overbutton",
+  { id: "skyra",      name: "MRI",               type: "external", x: 130, y: 470, label: "overbutton",
     board: "MRI Scanner <Skyra>", log: "sent to Fiona (C-STORE)" },
-  { id: "force",      name: "CT",                type: "external", x: 130, y: 490, label: "overbutton",
+  { id: "force",      name: "CT",                type: "external", x: 130, y: 530, label: "overbutton",
     board: "CT Scanner <SOMATOM Force>", log: "sent to Fiona (C-STORE)" },
-  { id: "quadra",     name: "PET",               type: "external", x: 130, y: 550, label: "overbutton",
+  { id: "quadra",     name: "PET",               type: "external", x: 130, y: 590, label: "overbutton",
     board: "PET/CT Scanner <Vision Quadra>", log: "sent to Fiona (C-STORE)" },
   { id: "yourfiles",  name: "Your files",        type: "external", x: 210, y: 790, label: "belowright" },
   // kinds of files uploaded via Attach
@@ -115,16 +116,16 @@ const STATIONS = [
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 460, y: 250, label: "right",
     access: "Migrate",                                          // Migrate/index.php:20-24
     redcap: "Migrate <-> CDMS: coupling list searched" },     // steps: vehicles.js MIGRATE
-  { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",  x: 440, y: 350, label: "above",
+  { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",  x: 440, y: 390, label: "above",
     access: "Export", lock: [56, -22],                          // right of the name; NoAssign/index.php:18-22
     redcap: "NoAssign <-> CDMS: quarantine records read, status saved" },
-  { id: "quarantine", name: "Quarantine",        type: "step",     x: 600, y: 490, parking: true, label: "belowparking",   // drawn as PARKING
+  { id: "quarantine", name: "Quarantine",        type: "step",     x: 600, y: 530, parking: true, label: "belowparking",   // drawn as PARKING
     log: "received, stored in quarantine" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",    x: 470, y: 790, label: "belowright",
     access: "Attach (PDF/JPG only; the page itself without login)",   // Attach/index.php:22-31, php/attachPDFToStudy.php:13-15
     redcap: "Attach <-> CDMS: project and study records read, saved" },
-  // inside Fiona, main flow (y=490) and the Migrate band (y=320)
-  { id: "assign",     name: "Assign",            type: "module", line: "import",    x: 840, y: 490, label: "above",
+  // inside Fiona, main flow (y=530) and the Migrate band (y=320)
+  { id: "assign",     name: "Assign",            type: "module", line: "import",    x: 840, y: 530, label: "above",
     log: "assigned to project, participant and event",
     redcap: "Assign <-> CDMS: project, participant and event saved" },
   // inside Fiona, right part
@@ -144,13 +145,13 @@ const STATIONS = [
     anon: { x: 1170, y: 190, dir: "v", types: ["meta", "image"], replace: true } },
   { id: "anonym_attach", name: "Anonymization (Attach)", type: "step", x: 1210, y: 183,   // process_tiff.sh:225 wsi-anon, :323 anonymize; attachPDFToStudy.php:179
     anon: { x: 1210, y: 190, dir: "v", types: ["meta", "image"], replace: true } },
-  { id: "anonym_noassign", name: "Anonymization (NoAssign)", type: "step", x: 330, y: 350,   // workflowFionaAnalyzer.php:283 rewritepixel, :299 anonymize
-    anon: { x: 338, y: 350, dir: "l", types: ["meta", "image"], replace: true } },
+  { id: "anonym_noassign", name: "Anonymization (NoAssign)", type: "step", x: 330, y: 390,   // workflowFionaAnalyzer.php:283 rewritepixel, :299 anonymize
+    anon: { x: 338, y: 390, dir: "l", types: ["meta", "image"], replace: true } },
   { id: "anonym_exports", name: "Pseudonymization (Exports)", type: "step", x: 1400, y: 630,   // createZipFileCmd.php:463-652 dcmodify
     anon: { x: 1400, y: 630, types: ["meta"], replace: true },
     log: "leaves Fiona pseudonymized (PatientID, PatientName, AccessionNumber rewritten)" },
-  { id: "anonym_exports_left", name: "Pseudonymization (Exports)", type: "step", x: 330, y: 370,
-    anon: { x: 330, y: 370, types: ["meta"], replace: true },
+  { id: "anonym_exports_left", name: "Pseudonymization (Exports)", type: "step", x: 330, y: 410,
+    anon: { x: 330, y: 410, types: ["meta"], replace: true },
     log: "leaves Fiona pseudonymized (PatientID, PatientName, AccessionNumber rewritten)" },
   // outside, top right and right (targets)
   { id: "rpacs",      name: "Research PACS",     type: "external", big: true, x: 1220, y: 80, w: 170, h: 70, up: 30, font: 18,
@@ -167,20 +168,20 @@ const STATIONS = [
 // twoWay: true = data goes both ways, no direction arrows; sharp: true = bends without arcs
 const LINES = [
   { id: "import", name: "Assign line", color: "#2e7d32", segments: [
-      ["scanners", "quarantine", "assign", [1150, 490], [1190, 450], "anonym", { at: "rpacs", xy: [1190, 80] }],
-      ["cpacs", [588, 80], { at: "quarantine", xy: [588, 490] }],                // cPACS -> Fiona directly
-      ["skyra", [165, 430], [165, 490], "scanners"],                            // scanners -> Scanners
+      ["scanners", "quarantine", "assign", [1150, 530], [1190, 490], "anonym", { at: "rpacs", xy: [1190, 80] }],
+      ["cpacs", [588, 80], { at: "quarantine", xy: [588, 530] }],                // cPACS -> Fiona directly
+      ["skyra", [165, 470], [165, 530], "scanners"],                            // scanners -> Scanners
       ["force", "scanners"],
-      ["quadra", [165, 550], [165, 490], "scanners"],
+      ["quadra", [165, 590], [165, 530], "scanners"],
   ]},
   { id: "migrate", name: "Migrate line", color: "#1565c0", segments: [
       ["migrate", [460, 92], { at: "cpacs", xy: [83, 92] }],                   // request (token)
       // the study: cPACS -> Quarantine (down at x=612, out at x=636) -> y=320 -> Anonymization in the band -> rPACS
-      [{ at: "cpacs", xy: [83, 68] }, [612, 68], { at: "quarantine", xy: [612, 490] }, [636, 490], [636, 320],
+      [{ at: "cpacs", xy: [83, 68] }, [612, 68], { at: "quarantine", xy: [612, 530] }, [636, 530], [636, 320],
        [1170, 320], "anonym_migrate", { at: "rpacs", xy: [1170, 80] }],
   ]},
   { id: "attach", name: "Attach line", color: "#6a1b9a", segments: [
-      ["yourfiles", "attach", [470, 710], [800, 710], [800, 530], "assign"],    // DICOM
+      ["yourfiles", "attach", [470, 710], [800, 710], [800, 570], "assign"],    // DICOM
       ["attach", [1210, 790], "anonym_attach", { at: "rpacs", xy: [1210, 80] }],  // WSI, PDF/JPG
       ["dicom", [165, 730], [165, 790], "yourfiles"],                           // kinds of files -> Your files
       ["wsi", "yourfiles"],
@@ -192,14 +193,14 @@ const LINES = [
       ["exports", "anonym_exports", [1450, 630], [1450, 710], "download"],      // 2: Download
       ["exports", [440, 630], "noassign"],                                      // 3: to NoAssign sendTo.php (from below)
       ["exports", "anonym_exports", "email"],                                   // 4: Email link
-      ["noassign", [420, 370], "anonym_exports_left", [138, 370], [138, 220], "cdrobot"],              // 5: NoAssign sendTo.php -> CD Robot
-      ["noassign", [420, 370], "anonym_exports_left", [138, 370], { at: "cpacs", xy: [138, 80] }],     // 6: NoAssign sendTo.php -> cPACS
+      ["noassign", [420, 410], "anonym_exports_left", [138, 410], [138, 220], "cdrobot"],              // 5: NoAssign sendTo.php -> CD Robot
+      ["noassign", [420, 410], "anonym_exports_left", [138, 410], { at: "cpacs", xy: [138, 80] }],     // 6: NoAssign sendTo.php -> cPACS
   ]},
   { id: "duplicate", name: "Duplicate line (project A -> project B)", color: "#c62828", twoWay: true, segments: [
       [{ at: "rpacs", xy: [1220, 68] }, [1040, 68], "duplicate"],
   ]},
   { id: "noassign", name: "NoAssign line", color: "#00838f", segments: [
-      [{ at: "quarantine", xy: [560, 490] }, [560, 350], "noassign", "anonym_noassign", [150, 350], { at: "cpacs", xy: [150, 80] }],
+      [{ at: "quarantine", xy: [560, 530] }, [560, 390], "noassign", "anonym_noassign", [150, 390], { at: "cpacs", xy: [150, 80] }],
   ]},
   // all 6 modules use the REDCap API (checked in module code 2026-11-27); straight pieces, bus at y=950
   { id: "redcap", name: "CDMS: Clinical Data Management System (REDCap or Clara) line (metadata)", color: "#757575", dashed: true, twoWay: true, sharp: true, segments: [
@@ -210,21 +211,21 @@ const LINES = [
       ["exports", [1250, 950]],
       ["attach", [470, 950]],
       ["migrate", [380, 250], [380, 950]],                // left trunk
-      ["noassign", [380, 410]],                           // joins the left trunk at 45 degrees
+      ["noassign", [380, 450]],                           // joins the left trunk at 45 degrees
   ]},
 ];
 
 // Arrow position on a straight piece "x1,y1>x2,y2" (0 = start, 1 = end), when the middle is a bad place
 const ARROW_AT = {
-  "210,490>600,490": 0.2,    // Scanners -> Quarantine: before the band
-  "440,630>440,350": 0.35,   // Exports -> NoAssign: under the green line
-  "800,710>800,530": 0.25,   // DICOM -> Assign: under the orange line
+  "210,530>600,530": 0.2,    // Scanners -> Quarantine: before the band
+  "440,630>440,390": 0.35,   // Exports -> NoAssign: under the green line
+  "800,710>800,570": 0.25,   // DICOM -> Assign: under the orange line
   "1250,630>440,630": [0.2, 0.42, 0.75],   // Exports -> NoAssign: away from the REDCap drops and purple lines
   "1210,790>1210,183": [0.1, 0.55],        // WSI, PDF/JPG -> band: away from the orange line
   "210,790>470,790": 0.2,    // Your files -> Attach: before the band
   "470,790>1210,790": [0.15, 0.45, 0.85],  // WSI, PDF/JPG: away from the REDCap drops
-  "440,350>330,350": 0.25,   // NoAssign -> band: right of the REDCap trunk
-  "420,370>330,370": 0.2,    // Exports via NoAssign -> band: right of the REDCap trunk
+  "440,390>330,390": 0.25,   // NoAssign -> band: right of the REDCap trunk
+  "420,410>330,410": 0.2,    // Exports via NoAssign -> band: right of the REDCap trunk
   "460,250>460,92": 0.7,     // Migrate request: over the band
 };
 
@@ -236,7 +237,7 @@ const REDCAP_ROUTES = {
   anonym:    ["anonym", [1190, 212], [1120, 212], [1120, 950], "redcap"],
   migrate:   ["migrate", [380, 250], [380, 950], "redcap"],
   attach:    ["attach", [470, 950], "redcap"],
-  noassign:  ["noassign", [380, 410], [380, 950], "redcap"],
+  noassign:  ["noassign", [380, 450], [380, 950], "redcap"],
 };
 
 // Station descriptions, shown in the panel under the map when a station is clicked.
