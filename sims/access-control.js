@@ -8,6 +8,8 @@
 // Updated: 2026-12-07 - subtitle: the module is an example; stations: the checks are made by the module
 // Updated: 2026-12-07 - quieter: no User list depot, no Auto mode; only Next (or space)
 // Updated: 2026-12-07 - messages "<module> checks: ..."; after a login no stop at "Logged in?"
+// Updated: 2026-12-07 - Back / Next buttons and the left / right arrow keys (instead of space);
+//          Back replays the case without animation up to the previous step
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -82,20 +84,24 @@ SIM_SCENES.access = {
       return b;
     };
 
-    // control panel on the left: Next (or space), step counter
-    let nextResolve = null;
-    const nextBtn = button(130, 395, 190, "Next ▶ (or space)", () => next(), "sim-next");
+    // control panel on the left: Back / Next (or the left / right arrow keys), step counter
+    let pending = null;                                       // the step waiting for Back / Next: { resolve, reject }
+    const backBtn = button(75, 395, 100, "◀ Back", () => back(), "sim-next sim-disabled");
+    const nextBtn = button(185, 395, 100, "Next ▶", () => next(), "sim-next");
     const counter = el("text", { x: vx + 130, y: vy + 445, "text-anchor": "middle", class: "sim-text" }, layer);
-    const next = () => {
-      if (!nextResolve) return;
-      const r = nextResolve;
-      nextResolve = null;
+    const release = () => {
+      const p = pending;
+      pending = null;
       nextBtn.classList.remove("pulse");
-      r();
+      backBtn.classList.add("sim-disabled");
+      return p;
     };
+    const next = () => { if (pending) release().resolve(); };
+    const back = () => { if (pending && stepNo > 1) release().reject(new Error("back")); };   // run() replays the case
     const onKey = e => {
       if (!layer.isConnected) return document.removeEventListener("keydown", onKey);
-      if (e.key === " " && nextResolve) { e.preventDefault(); next(); }
+      if (e.key === "ArrowRight" && pending) { e.preventDefault(); next(); }
+      if (e.key === "ArrowLeft" && pending) { e.preventDefault(); back(); }
     };
     document.addEventListener("keydown", onKey);
 
@@ -106,6 +112,10 @@ SIM_SCENES.access = {
     const alive = () => layer.isConnected;
     const moveTo = (pts, ms = 700) => new Promise(r => {     // along a polyline (scene units)
       const abs = pts.map(([x, y]) => P(x, y)), seg = [];
+      if (stepNo < skipTo) {                                  // replay after Back: no animation
+        token.setAttribute("transform", `translate(${abs[abs.length - 1]})`);
+        return r();
+      }
       let total = 0;
       for (let i = 1; i < abs.length; i++) { const l = Math.hypot(abs[i][0] - abs[i - 1][0], abs[i][1] - abs[i - 1][1]); seg.push(l); total += l; }
       const t0 = performance.now();
@@ -121,6 +131,7 @@ SIM_SCENES.access = {
     });
     const flashDepot = g => { g.classList.add("sim-hl"); setTimeout(() => g.classList.remove("sim-hl"), 1200); };
     const toAudit = key => {                                  // log icon flies from the station to audit.log
+      if (stepNo < skipTo) return;                            // replay after Back: no animation
       const [ax, ay] = P(760, 345), [sx, sy] = P(X[key], LY);
       const ic = el("text", { x: 0, y: 0, "text-anchor": "middle", class: "sim-icon" }, layer);
       ic.textContent = "📄";
@@ -134,33 +145,39 @@ SIM_SCENES.access = {
     };
     const color = c => token.querySelector("circle").setAttribute("fill", c);
 
-    // one step: message, current station highlighted, counter; then wait (Next or space)
-    let stepNo = 0, stepCount = 0;
+    // one step: message, current station highlighted, counter; then wait (Back / Next or the arrow keys)
+    // skipTo: replay after Back; the steps before it do not wait
+    let stepNo = 0, stepCount = 0, skipTo = 0;
     const step = (text, key) => {
       if (!alive()) return Promise.reject(new Error("closed"));
       say(text);
       stepNo++;
       counter.textContent = `Step ${stepNo} / ${stepCount}`;
       for (const k in stations) stations[k].classList.toggle("sim-current", k === key);
-      return new Promise(r => {
-        nextResolve = r;
+      if (stepNo < skipTo) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        pending = { resolve, reject };
         nextBtn.classList.add("pulse");
+        backBtn.classList.toggle("sim-disabled", stepNo <= 1);
       });
     };
 
-    // the cases: one at a time; n = number of steps (for the counter)
+    // the cases: one at a time; n = number of steps (for the counter); target: replay up to this step (Back)
     let busy = false;
     const caseBtns = [];
-    const run = async (n, steps) => {
-      if (busy) return;
+    const run = async (n, steps, target = 0) => {
+      if (busy && !target) return;
       busy = true;
       caseBtns.forEach(b => b.classList.add("sim-disabled"));
-      stepNo = 0; stepCount = n;
+      stepNo = 0; stepCount = n; skipTo = target;
       clearMsgs();
       token.style.display = "";
       color("#2f9e44");
       token.setAttribute("transform", `translate(${P(X.user, LY)})`);
-      try { await steps(); } catch (e) { return; }           // scene closed
+      try { await steps(); } catch (e) {
+        if (e.message === "back" && alive()) run(n, steps, stepNo - 1);   // Back: the same case up to the previous step
+        return;                                               // or the scene closed
+      }
       for (const k in stations) stations[k].classList.remove("sim-current");
       token.style.display = "none";
       counter.textContent = `Done (${stepCount} steps)`;
@@ -215,6 +232,6 @@ SIM_SCENES.access = {
     CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 145, 180, label, () => run(n, fn))));
 
     counter.textContent = "Choose a case above";
-    say("Choose a case above, then click Next after each message");
+    say("Choose a case above, then click Next (or press →) after each message");
   },
 };
