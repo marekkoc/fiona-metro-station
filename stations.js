@@ -160,7 +160,7 @@ const STATIONS = [
   { id: "email",      name: "Email link",        type: "external", x: 1580, y: 630, label: "right" },
   { id: "download",   name: "Download",          type: "external", x: 1580, y: 710, label: "right" },
   // Access control (AC.php): not on a line; padlocks (field access) at the modules that need a login
-  { id: "access",     name: "Access control",    type: "building", x: 50, y: 1000, w: 130, h: 32 },
+  { id: "access",     name: "Access control",    type: "building", x: 1600, y: 280, w: 150, h: 40 },
 ];
 
 // Each line has one or more segments. A point is a station id, [x, y] (a bend) or { at: station, xy: [x, y] }

@@ -10,7 +10,7 @@
 
 // station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16])
 const SIMULATIONS = {
-  access: { title: "Access control", file: "sims/access-control.js", badge: [65, -16] },
+  access: { title: "Access control", file: "sims/access-control.js", badge: [75, -20] },
 };
 
 // Filled by the sims/*.js files:
