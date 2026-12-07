@@ -50,6 +50,7 @@
 // Updated: 2026-12-04 - legend: "CDMS line (metadata)", with the CDMS full name
 // Updated: 2026-12-04 - STATION_DESC: CDMS instead of REDCap, full name in the CDMS description
 // Updated: 2026-12-04 - board messages: "<-> CDMS:" instead of "<-> REDCap:"
+// Updated: 2026-12-07 - Access control (AC.php): building "access" (type building) and field access (padlock) at modules with login
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -88,6 +89,9 @@ const ANON_BAND = { gap: 10, width: 40, gaps: [
 // line: the name is drawn in the colour of this line
 // log: text shown on the log board when a vehicle passes (EXAMPLE texts, not real Fiona logs yet)
 // redcap: message to/from REDCap when a vehicle passes; shown on the board as a REDCap entry (EXAMPLE texts)
+// access: login required (AC.php check_logged) and the permission checked (check_permission); drawn as a padlock,
+//         lock: [dx, dy] = padlock position from the station centre (default [-22, -18])
+// type building: not on a line (Access control), drawn as a box with a padlock and the name inside
 const STATIONS = [
   // outside, left (sources): Clinical PACS top left, under it CD Robot (fed by NoAssign sendTo.php)
   { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 83, y: 80, w: 170, h: 70, up: 30, font: 18,
@@ -108,12 +112,15 @@ const STATIONS = [
   { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 130, y: 850, label: "overbutton" },
   // inside Fiona, left part
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 460, y: 250, label: "right",
+    access: "Migrate",                                          // Migrate/index.php:20-24
     redcap: "Migrate <-> CDMS: coupling list searched" },     // steps: vehicles.js MIGRATE
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",  x: 440, y: 350, label: "above",
+    access: "Export", lock: [56, -22],                          // right of the name; NoAssign/index.php:18-22
     redcap: "NoAssign <-> CDMS: quarantine records read, status saved" },
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 600, y: 490, parking: true, label: "belowparking",   // drawn as PARKING
     log: "received, stored in quarantine" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",    x: 470, y: 790, label: "belowright",
+    access: "Attach (PDF/JPG only; the page itself without login)",   // Attach/index.php:22-31, php/attachPDFToStudy.php:13-15
     redcap: "Attach <-> CDMS: project and study records read, saved" },
   // inside Fiona, main flow (y=490) and the Migrate band (y=320)
   { id: "assign",     name: "Assign",            type: "module", line: "import",    x: 840, y: 490, label: "above",
@@ -121,8 +128,10 @@ const STATIONS = [
     redcap: "Assign <-> CDMS: project, participant and event saved" },
   // inside Fiona, right part
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate", x: 1040, y: 270, label: "overbutton",
+    access: "Duplicate (page), Export (actions)", lock: [24, -16],   // Duplicate/index.php:16-23, process.php:7
     redcap: "Duplicate <-> CDMS: target project participant read" },
   { id: "exports",    name: "Exports",           type: "module", line: "export",    x: 1250, y: 630, label: "aboveright",
+    access: "Export; TSD_EXPORT_<project> (Secure platforms); Export and Project<project> (download)",   // Exports/index.php:16-23, php/appendToDownloadList.php:96, php/downloadZipFile.php:30
     redcap: "Exports <-> CDMS: project and participant IDs read" },
   // bottom edge of Fiona
   { id: "redcap",     name: "CDMS", sub: "(REDCap / Clara)", type: "module", big: true, h: 24, up: 32, x: 840, y: 950 },   // box y 906-962: small gap above the Fiona zone bottom (970)
@@ -148,6 +157,8 @@ const STATIONS = [
   { id: "tsd",        name: "Secure platforms",  type: "external", x: 1580, y: 550, label: "right" },   // TSD, SAFE, HUNT Cloud
   { id: "email",      name: "Email link",        type: "external", x: 1580, y: 630, label: "right" },
   { id: "download",   name: "Download",          type: "external", x: 1580, y: 710, label: "right" },
+  // Access control (AC.php): not on a line; padlocks (field access) at the modules that need a login
+  { id: "access",     name: "Access control",    type: "building", x: 50, y: 1000, w: 130, h: 32 },
 ];
 
 // Each line has one or more segments. A point is a station id, [x, y] (a bend) or { at: station, xy: [x, y] }
@@ -312,4 +323,8 @@ const STATION_DESC = {
                 action: "Click Download in Exports" },
   email:      { role: "Encrypted 7z archive; link (valid 7 days) and password in two separate emails, hospital addresses only.",
                 in:   "ZIP from Exports" },
+  access:     { role: "Access control (AC.php): users, roles and permissions in one file (passwords.json). Modules with a padlock check the login (check_logged; not logged in: the login page) and a permission (check_permission). Failed checks are written to audit.log.",
+                in:   "User name and password (login page)",
+                out:  "Access to the module, or the login page / no access",
+                action: "Log in; ask the project owner or admin for a permission (e.g. Export, Project<project>)" },
 };

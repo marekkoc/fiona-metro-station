@@ -10,7 +10,7 @@
 // Updated: 2026-12-02 - legend: band, parking, direction arrow
 // Updated: 2026-12-04 - big stations: optional caption under the name (sub)
 // Updated: 2026-12-04 - station panel: "CDMS" row (CDMS = REDCap or Clara)
-// Updated: 2026-12-07 - station panel: "Simulations" links (tutorials.js)
+// Updated: 2026-12-07 - Access control: building (type building), padlocks at stations with field access, "Access" row
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -198,12 +198,23 @@ for (const s of STATIONS) {
     if (s.sub) el("text", { x: s.x, y: s.y + 14 - up / 2, "text-anchor": "middle", class: "sub" }, g).textContent = s.sub;
     continue;
   }
+  if (s.type === "building") {
+    // Building outside the lines (Access control): box, padlock and name inside
+    const w = s.w || 150, h = s.h || 44;
+    el("rect", { x: s.x - w / 2, y: s.y - h / 2, width: w, height: h, rx: 8 }, g);
+    el("text", { x: s.x, y: s.y + 6, "text-anchor": "middle" }, g).textContent = "🔒 " + s.name;
+    continue;
+  }
   if (s.type === "external" || s.type === "open") {
     el("rect", { x: s.x - 14, y: s.y - 14, width: 28, height: 28, rx: 6 }, g);
   } else if (!(s.anon && s.anon.replace) && !s.parking) {   // parking: the lot is the station (1c)
     el("circle", { cx: s.x, cy: s.y, r: s.r || (s.type === "step" ? 8 : 12) }, g);   // r: own size (Quarantine)
   }
   if (s.anon) drawAnonCircles(g, s.anon);
+  if (s.access) {                                           // login and permission required (AC.php)
+    const [dx, dy] = s.lock || [-22, -18];
+    el("text", { x: s.x + dx, y: s.y + dy, "text-anchor": "middle", class: "lock" }, g).textContent = "🔒";
+  }
   const lp = LABEL_POS[s.label];
   if (!lp) continue;                                        // no name (e.g. anonymization in the band)
   const lineColor = s.line ? LINES.find(l => l.id === s.line).color : null;
@@ -242,6 +253,8 @@ for (const [svgHtml, text] of [
   [`<svg viewBox="0 0 60 22"><line x1="2" y1="11" x2="58" y2="11" stroke="#6c757d" stroke-width="8" stroke-linecap="round"/>` +
    `<g class="arrows"><path d="M -4 -6 L 3 0 L -4 6" transform="translate(30 11)"/></g></svg>`,
    "direction of data (lines without arrows: both ways)"],
+  [`<svg viewBox="0 0 26 26"><text x="13" y="19" text-anchor="middle" class="lock">🔒</text></svg>`,
+   "login and permission required (Access control)"],
 ]) {
   const li = document.createElement("li");
   li.innerHTML = svgHtml + text;
@@ -267,7 +280,8 @@ const info = document.getElementById("info");
 function showInfo(g) {
   const s = byId[g.dataset.id], d = STATION_DESC[s.id] || {};
   const rows = [["Role", d.role], ["In", d.in], ["Out", d.out], ["User action", d.action],
-                ["CDMS", s.redcap ? s.redcap.split(": ")[1] : null]];
+                ["CDMS", s.redcap ? s.redcap.split(": ")[1] : null],
+                ["Access", s.access ? "login + permission: " + s.access : null]];
   info.replaceChildren();
   info.appendChild(document.createElement("h2")).textContent = s.name;   // HTML, not el() (el makes SVG elements)
   const dl = document.createElement("dl");
@@ -277,19 +291,6 @@ function showInfo(g) {
     dl.appendChild(document.createElement("dd")).textContent = v;
   }
   info.appendChild(dl);
-  // other simulations about this station (tutorials.js)
-  const sims = TUTORIALS.filter(t => (t.stations || []).includes(s.id));
-  if (sims.length) {
-    const p = info.appendChild(document.createElement("p"));
-    p.className = "sims";
-    p.append("Simulations: ");
-    sims.forEach((t, i) => {
-      if (i) p.append(", ");
-      const a = p.appendChild(document.createElement("a"));
-      a.href = t.page;
-      a.textContent = t.title + " →";
-    });
-  }
   stationsLayer.querySelectorAll(".selected").forEach(e => e.classList.remove("selected"));
   g.classList.add("selected");
 }

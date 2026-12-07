@@ -1,7 +1,7 @@
 # Fiona Metro-Style Simulation - STATIONS
 
 Created: 2026-11-27
-Updated: 2026-12-02
+Updated: 2026-12-07
 Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 Draft. Items marked `?` need checking. Station descriptions shown on click: `STATION_DESC` in `stations.js`.
@@ -41,8 +41,13 @@ Already anonymized data (Research PACS -> Exports, Duplicate) and the Migrate re
 | Secure platforms            | external, target | right          | TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); user chooses one              |
 | Email link                  | target           | right          | encrypted 7z to download; link and password in two emails (hospital only) |
 | Download                    | target           | right          | ZIP to the user's computer (user clicks Download)                       |
+| Access control              | building, no line | bottom left   | AC.php: users, roles, permissions (passwords.json); separate simulation |
 
 Anonymization circles (metadata: always; image: if needed) only in the band (checked in Fiona code 2026-12-02).
+
+Padlock = login and permission required (AC.php `check_logged`, `check_permission`; checked in module code 2026-12-07):
+Migrate (`Migrate`), NoAssign (`Export`), Exports (`Export`; `TSD_EXPORT_<project>`; download: `Export` and `Project<project>`),
+Duplicate (`Duplicate`, actions `Export`), Attach (PDF/JPG only, `Attach`). Assign: no login.
 
 ## Lines (data flows)
 

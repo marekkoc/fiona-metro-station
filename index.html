@@ -3,7 +3,8 @@
      Created: 2026-11-27, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
      Updated: 2026-12-02 - Bootstrap 5 (CSS only): container-fluid, map left, legend in its own column on the right
      Updated: 2026-12-04 - REDCap -> CDMS in visible texts
-     Updated: 2026-12-07 - navigation bar of the simulations (tutorials.js); "Simulations" in the station panel
+     Updated: 2026-12-07 - Access control: building and padlocks (styles, legend)
+     Updated: 2026-12-07 - simulations of single stations: zoom in on the map (tutorials.js, sims/), bar with ✕
      Open directly in the browser (file://), no server needed (Bootstrap CSS comes from the CDN). -->
 <html lang="en">
 <head>
@@ -32,6 +33,10 @@
     .station.big rect      { fill: #343a40; stroke: #212529; stroke-width: 3; }
     .station.big text      { fill: #fff; font-size: 14px; }
     .station.big text.sub  { font-size: 11px; }
+    .station.building rect { fill: #fff; stroke: #212529; stroke-width: 3; }
+    .station.building text { font-size: 13px; font-weight: 700; }
+    .station text.lock { font-size: 22px; font-weight: 400; }
+    .shapes text.lock { font-size: 18px; }   /* padlock: login and permission (AC.php) */
     #legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
     #legend li { display: flex; align-items: center; gap: 8px; }
     .swatch { width: 32px; height: 8px; border-radius: 4px; background: var(--c); }
@@ -146,16 +151,24 @@
     #info dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
     #info dt { font-weight: 600; color: #495057; }
     #info dd { margin: 0; }
-    #info .sims { margin: 8px 0 0; font-weight: 600; }
-    /* navigation bar of the simulations (tutorials.js), under the title */
-    #tutorials-nav { padding-left: 24px; margin-bottom: 8px; gap: 4px; }
-    #tutorials-nav .nav-link { padding: 2px 12px; font-weight: 600; }
+    /* simulations of single stations (tutorials.js): zoom badge, the rest of the map greyed out, bar with ✕ */
+    .sim-badge { cursor: zoom-in; }
+    .sim-badge circle { fill: #ffd43b; stroke: #212529; stroke-width: 2; }
+    .sim-badge path { stroke: #212529; stroke-width: 2.5; stroke-linecap: round; }
+    .station text.lock { cursor: zoom-in; }
+    .sim-open #map > :not(#sim-layer):not(defs) { filter: grayscale(1); opacity: 0.25; pointer-events: none; }
+    .sim-open .toggles { display: none; }
+    #sim-bar { display: none; position: absolute; top: 10px; left: 12px; align-items: center; gap: 10px; margin: 0;
+               padding: 4px 10px; font-weight: 700; background: rgba(255,255,255,.95); border: 1px solid #dee2e6; border-radius: 6px; }
+    .sim-open #sim-bar { display: flex; }
+    .sim-backdrop { fill: #fff; stroke: #212529; stroke-width: 2; }
+    .sim-title { font-size: 28px; font-weight: 800; fill: #212529; }
+    .sim-text { font-size: 18px; fill: #495057; }
   </style>
 </head>
 <body>
  <div class="container-fluid py-3">
   <h1>Fiona – metro-style simulation</h1>
-  <nav id="tutorials-nav" class="nav nav-pills"></nav>   <!-- filled by tutorials.js -->
 
   <div class="row g-3">
   <!-- left column: map, description, log board -->
@@ -171,6 +184,7 @@
         <span class="speed-box">Vehicles <span id="auto-count" class="speed-value">10</span><span class="spin"><button type="button" id="auto-up" aria-label="more">▲</button><button type="button" id="auto-down" aria-label="fewer">▼</button></span></span></span>
     </p>
     <p id="coords">x: –, y: –</p>
+    <p id="sim-bar"><button type="button" id="sim-close" class="btn btn-sm btn-dark">✕ Fiona map</button><span id="sim-title"></span></p>
   </div>
 
   <section id="info">
@@ -208,9 +222,9 @@
  </div>
 
 
-  <script src="tutorials.js"></script>
   <script src="stations.js"></script>
   <script src="map.js"></script>
   <script src="vehicles.js"></script>
+  <script src="tutorials.js"></script>
 </body>
 </html>

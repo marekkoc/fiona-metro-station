@@ -1,29 +1,97 @@
-// Fiona Metro-Style Simulation - list of all simulation pages (tutorials)
+// Fiona Metro-Style Simulation - detailed simulations of single stations, opened by zooming in on the map
 // Created: 2026-12-07, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
-// A new simulation = a new page + one entry here. map.js builds from it:
-//   - the navigation bar on every page (#tutorials-nav),
-//   - the "Simulations" links in the station panel (stations: ids of the stations on the main map).
-// focus: { stations, lines } = simulation on the main map (index.html?focus=<id>), the rest greyed out (step 4).
-// Relative links only: the pages also work from file:// and, later, from applications/Tutorials/ on the server.
+// A station listed in SIMULATIONS gets a zoom badge (+). A click on it zooms the map into the station, greys out
+// the rest of the map and draws the station's simulation over it. ✕ or Esc: back to the whole map.
+// A click on a padlock (field access in stations.js) opens Access control for that module.
+// Each simulation is its own file sims/<name>.js, loaded on the first click; it sets SIM_SCENES[station id].
+// Direct link: index.html#<station id>. Relative paths only: works from file:// and from applications/Tutorials/.
+// Loaded after map.js and vehicles.js (uses svg, el, byId, stationsLayer; the sim layer must be on top).
 
-const TUTORIALS = [
-  { id: "data-flow",      title: "Data flow",      page: "index.html" },
-  { id: "access-control", title: "Access control", page: "access-control.html",
-    stations: ["migrate", "noassign", "exports", "duplicate", "attach"] },
-];
+// station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16])
+const SIMULATIONS = {
+  access: { title: "Access control", file: "sims/access-control.js", badge: [65, -16] },
+};
 
-// Navigation bar: one link per page, the current page highlighted (Bootstrap nav-pills).
-// Here, not in map.js: also for pages without the metro map.
-function drawTutorialsNav() {
-  const nav = document.getElementById("tutorials-nav");
-  if (!nav) return;
-  const current = location.pathname.split("/").pop() || "index.html";
-  for (const t of TUTORIALS) {
-    const a = document.createElement("a");
-    a.className = "nav-link" + (t.page === current ? " active" : "");
-    a.href = t.page;
-    a.textContent = t.title;
-    nav.appendChild(a);
-  }
+// Filled by the sims/*.js files:
+// SIM_SCENES[id] = { view?: [x, y, w, h] (map units; default: 2x zoom around the station), draw(layer, opts) }
+// opts = { view, station, module } (module: the station whose padlock was clicked)
+const SIM_SCENES = {};
+
+const MAP_VIEW = svg.getAttribute("viewBox").split(" ").map(Number);
+const simLayer = el("g", { id: "sim-layer" }, svg);
+let simOpen = null, viewAnim = null;
+
+// Smooth change of the SVG viewBox (ease in-out), then done()
+function animateView(to, ms = 600, done) {
+  cancelAnimationFrame(viewAnim);
+  const from = svg.getAttribute("viewBox").split(" ").map(Number), t0 = performance.now();
+  const step = now => {
+    const t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+    svg.setAttribute("viewBox", from.map((a, i) => a + (to[i] - a) * e).join(" "));
+    if (t < 1) viewAnim = requestAnimationFrame(step); else if (done) done();
+  };
+  viewAnim = requestAnimationFrame(step);
 }
-drawTutorialsNav();
+
+// Default view: half the map width and height (2x zoom) around the station, inside the map
+function viewAround(s) {
+  const [mx, my, mw, mh] = MAP_VIEW, w = mw / 2, h = mh / 2;
+  const x = Math.min(Math.max(s.x - w / 2, mx), mx + mw - w), y = Math.min(Math.max(s.y - h / 2, my), my + mh - h);
+  return [x, y, w, h];
+}
+
+// sims/<name>.js as a <script> (fetch of local files is blocked under file://)
+function loadScene(id) {
+  if (SIM_SCENES[id]) return Promise.resolve(SIM_SCENES[id]);
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement("script");
+    sc.src = SIMULATIONS[id].file;
+    sc.onload = () => SIM_SCENES[id] ? resolve(SIM_SCENES[id]) : reject(new Error("no scene in " + sc.src));
+    sc.onerror = () => reject(new Error("cannot load " + sc.src));
+    document.body.appendChild(sc);
+  });
+}
+
+async function openSimulation(id, module) {
+  const scene = await loadScene(id), s = byId[id], view = scene.view || viewAround(s);
+  simOpen = id;
+  svg.appendChild(simLayer);                                 // on top of everything added later (vehicles.js layers)
+  simLayer.replaceChildren();
+  document.body.classList.add("sim-open");
+  document.getElementById("sim-title").textContent = SIMULATIONS[id].title;
+  scene.draw(simLayer, { view, station: s, module: module ? byId[module] : null });
+  animateView(view);
+  history.replaceState(null, "", "#" + id);
+}
+
+function closeSimulation() {
+  if (!simOpen) return;
+  simOpen = null;
+  document.body.classList.remove("sim-open");
+  simLayer.replaceChildren();
+  animateView(MAP_VIEW);
+  history.replaceState(null, "", location.pathname + location.search);
+}
+
+// zoom badges: yellow circle with a plus, at the stations that have a simulation
+for (const id in SIMULATIONS) {
+  const s = byId[id], [dx, dy] = SIMULATIONS[id].badge || [16, -16];
+  const g = el("g", { class: "sim-badge", transform: `translate(${s.x + dx} ${s.y + dy})` }, stationsLayer);
+  el("title", {}, g).textContent = "Zoom in: " + SIMULATIONS[id].title;
+  el("circle", { r: 11 }, g);
+  el("path", { d: "M -5 0 H 5 M 0 -5 V 5" }, g);
+  g.addEventListener("click", e => { e.stopPropagation(); openSimulation(id); });
+}
+
+// padlocks: Access control for this module
+stationsLayer.querySelectorAll(".lock").forEach(lock => lock.addEventListener("click", e => {
+  e.stopPropagation();
+  openSimulation("access", lock.closest(".station").dataset.id);
+}));
+
+document.getElementById("sim-close").addEventListener("click", closeSimulation);
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeSimulation(); });
+// direct link index.html#<station id>: on load and when the hash changes (link pasted into the open page)
+const openFromHash = () => { const id = location.hash.slice(1); if (SIMULATIONS[id] && id !== simOpen) openSimulation(id); };
+window.addEventListener("hashchange", openFromHash);
+openFromHash();
