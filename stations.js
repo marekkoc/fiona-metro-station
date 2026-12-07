@@ -53,6 +53,7 @@
 // Updated: 2026-12-07 - Fiona zone 20 px wider to the right (Export button inside); Pseudonymization (Exports) in the band x=1400
 // Updated: 2026-12-07 - NoAssign (y=390) and the main row (Scanners, Quarantine, Assign: y=530) 40 px lower: NoAssign apart from Migrate
 // Updated: 2026-12-07 - Access control (AC.php): building "access" (type building) and field access (padlock) at modules with login
+// Updated: 2026-12-07 - STATION_DESC access: text for end users
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -325,8 +326,8 @@ const STATION_DESC = {
                 action: "Click Download in Exports" },
   email:      { role: "Encrypted 7z archive; link (valid 7 days) and password in two separate emails, hospital addresses only.",
                 in:   "ZIP from Exports" },
-  access:     { role: "Access control (AC.php): users, roles and permissions in one file (passwords.json). Modules with a padlock check the login (check_logged; not logged in: the login page) and a permission (check_permission). Failed checks are written to audit.log.",
+  access:     { role: "Fiona checks who you are and what you may do. Modules with a padlock need a login and access rights. Failed attempts are saved in a security log.",
                 in:   "User name and password (login page)",
-                out:  "Access to the module, or the login page / no access",
-                action: "Log in; ask the project owner or admin for a permission (e.g. Export, Project<project>)" },
+                out:  "The module opens, or the login page, or a 'no access' message",
+                action: "Log in. Without access, ask the project owner or the Fiona admin." },
 };

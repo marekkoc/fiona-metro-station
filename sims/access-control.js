@@ -4,6 +4,10 @@
 //          passwords.json, audit.log; four cases (log in, wrong password, not logged in, no permission)
 // Updated: 2026-12-07 - two modes: Step (like a debugger: "Next step" or space) and Auto (slower, pause after each step);
 //          step counter, current station highlighted; case buttons in a row over the line
+// Updated: 2026-12-07 - texts for end users: no file or function names
+// Updated: 2026-12-07 - subtitle: the module is an example; stations: the checks are made by the module
+// Updated: 2026-12-07 - quieter: no User list depot, no Auto mode; only Next (or space)
+// Updated: 2026-12-07 - messages "<module> checks: ..."; after a login no stop at "Logged in?"
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -12,28 +16,24 @@
 //     not found: audit("check_permission", "<permission> as <user>", "FAILED")
 // Planned: Admin line (addUser, addRoleToUser, email with UUID).
 
-let accessMode = "step";                                      // kept while the page is open: "step" | "auto"
-
 SIM_SCENES.access = {
   draw(layer, { view, module }) {
     const [vx, vy, vw, vh] = view;
     const P = (x, y) => [vx + x, vy + y];                    // scene units (0..vw, 0..vh) -> map units
     const mod = module || byId.exports;                       // opened from the building: Exports as the example
-    const perm = (mod.access || "Export").match(/^[A-Za-z_]+/)[0];
     const LY = 230, BY = 290;                                 // the Login line; the direct link under it
     const X = { user: 110, login: 290, logged: 470, perm: 640, module: 810 };
-    const AUTO_PAUSE = 2500, AUTO_SLOW = 2;                   // Auto: pause after each step (ms), moves 2x slower
 
     // frame and title
     el("rect", { x: vx + 20, y: vy + 20, width: vw - 40, height: vh - 40, rx: 16, class: "sim-backdrop" }, layer);
-    el("text", { x: vx + vw / 2, y: vy + 70, "text-anchor": "middle", class: "sim-title" }, layer).textContent = "Access control (AC.php)";
+    el("text", { x: vx + vw / 2, y: vy + 70, "text-anchor": "middle", class: "sim-title" }, layer).textContent = "Access control";
     el("text", { x: vx + vw / 2, y: vy + 102, "text-anchor": "middle", class: "sim-text" }, layer)
-      .textContent = `${mod.name}: login + permission ${perm}`;
+      .textContent = `Explained based on the ${mod.name} module`;
 
     // direct link to the module (bookmark), under the line: User -> check_logged
     el("path", { d: `M${P(X.user, LY)} V${vy + BY} H${vx + X.logged} V${vy + LY}`, class: "sim-line sim-bypass" }, layer);
     el("text", { x: vx + 200, y: vy + BY - 8, "text-anchor": "middle", class: "sim-small" }, layer)
-      .textContent = "direct link to the module";
+      .textContent = "link or bookmark to the module";
     // the Login line
     el("path", { d: `M${P(X.user, LY)} H${vx + X.module}`, class: "sim-line" }, layer);
 
@@ -47,13 +47,13 @@ SIM_SCENES.access = {
       el("text", { x: cx, y: cy - 26, "text-anchor": "middle", class: "sim-small" }, g).textContent = sub;
       stations[key] = g;
     };
-    st("user", "User", "browser", "external");
-    st("login", "Login page", "User/login.php", "step");
-    st("logged", "Logged in?", "check_logged", "step");
-    st("perm", "Permission?", `check_permission(${perm})`, "step");
+    st("user", "You", "Fiona home page or a link", "external");
+    st("login", "Login page", "user name and password", "step");
+    st("logged", "Logged in?", `checked by ${mod.name}`, "step");
+    st("perm", "Access?", `checked by ${mod.name}`, "step");
     st("module", "🔒 " + mod.name, "module page", "module");
 
-    // depots: passwords.json (read by login and check_permission), audit.log (failed checks)
+    // depot: audit.log (failed checks)
     const depot = (x, y, w, name, sub) => {
       const g = el("g", { class: "sim-depot" }, layer), [cx, cy] = P(x, y);
       el("rect", { x: cx - w / 2, y: cy - 22, width: w, height: 44, rx: 6 }, g);
@@ -61,10 +61,7 @@ SIM_SCENES.access = {
       el("text", { x: cx, y: cy + 14, "text-anchor": "middle", class: "sim-small" }, g).textContent = sub;
       return g;
     };
-    el("path", { d: `M${P(X.login, LY + 12)} L${P(400, 338)}`, class: "sim-link" }, layer);
-    el("path", { d: `M${P(X.perm, LY + 12)} L${P(530, 338)}`, class: "sim-link" }, layer);
-    const pw = depot(465, 360, 210, "passwords.json", "users, roles, permissions");
-    const audit = depot(760, 360, 130, "audit.log", "failed checks");
+    const audit = depot(760, 360, 130, "Security log", "failed attempts");
 
     // message lines (the last three, the newest on top and bright)
     el("rect", { x: vx + 250, y: vy + 420, width: vw - 290, height: 84, rx: 8, class: "sim-msgbox" }, layer);
@@ -85,29 +82,14 @@ SIM_SCENES.access = {
       return b;
     };
 
-    // control panel on the left (like a debugger): mode, Next step, step counter
-    let mode = accessMode, nextResolve = null, autoTimer = null;
-    const modeBtns = {
-      step: button(85, 345, 86, "Step", () => setMode("step"), "small sim-mode"),
-      auto: button(175, 345, 86, "Auto", () => setMode("auto"), "small sim-mode"),
-    };
-    const nextBtn = button(130, 395, 176, "▶ Next step", () => next(), "sim-next");
+    // control panel on the left: Next (or space), step counter
+    let nextResolve = null;
+    const nextBtn = button(130, 395, 190, "Next ▶ (or space)", () => next(), "sim-next");
     const counter = el("text", { x: vx + 130, y: vy + 445, "text-anchor": "middle", class: "sim-text" }, layer);
-    const hint = el("text", { x: vx + 130, y: vy + 468, "text-anchor": "middle", class: "sim-small" }, layer);
-    const setMode = m => {
-      mode = accessMode = m;
-      for (const k in modeBtns) modeBtns[k].classList.toggle("sim-active", k === m);
-      nextBtn.style.display = m === "step" ? "" : "none";
-      hint.textContent = m === "step" ? "or press the space bar" : `pause ${AUTO_PAUSE / 1000} s after each step`;
-      clearTimeout(autoTimer);
-      if (nextResolve && m === "auto") autoTimer = setTimeout(next, 600);   // switched while waiting: go on
-      nextBtn.classList.toggle("pulse", !!nextResolve && m === "step");
-    };
     const next = () => {
       if (!nextResolve) return;
       const r = nextResolve;
       nextResolve = null;
-      clearTimeout(autoTimer);
       nextBtn.classList.remove("pulse");
       r();
     };
@@ -122,9 +104,7 @@ SIM_SCENES.access = {
     el("circle", { r: 10, fill: "#2f9e44" }, token);
     token.style.display = "none";
     const alive = () => layer.isConnected;
-    const pause = ms => new Promise(r => setTimeout(r, ms));
     const moveTo = (pts, ms = 700) => new Promise(r => {     // along a polyline (scene units)
-      if (mode === "auto") ms *= AUTO_SLOW;
       const abs = pts.map(([x, y]) => P(x, y)), seg = [];
       let total = 0;
       for (let i = 1; i < abs.length; i++) { const l = Math.hypot(abs[i][0] - abs[i - 1][0], abs[i][1] - abs[i - 1][1]); seg.push(l); total += l; }
@@ -154,7 +134,7 @@ SIM_SCENES.access = {
     };
     const color = c => token.querySelector("circle").setAttribute("fill", c);
 
-    // one step: message, current station highlighted, counter; then wait (Step: Next / space, Auto: pause)
+    // one step: message, current station highlighted, counter; then wait (Next or space)
     let stepNo = 0, stepCount = 0;
     const step = (text, key) => {
       if (!alive()) return Promise.reject(new Error("closed"));
@@ -164,8 +144,7 @@ SIM_SCENES.access = {
       for (const k in stations) stations[k].classList.toggle("sim-current", k === key);
       return new Promise(r => {
         nextResolve = r;
-        if (mode === "auto") autoTimer = setTimeout(next, AUTO_PAUSE);
-        else nextBtn.classList.add("pulse");
+        nextBtn.classList.add("pulse");
       });
     };
 
@@ -188,60 +167,54 @@ SIM_SCENES.access = {
       caseBtns.forEach(b => b.classList.remove("sim-disabled"));
       busy = false;
     };
-    const sendPassword = () => step("User: user name and password; the browser sends MD5(password)", "user");
+    const sendPassword = () => step("You enter your user name and password", "user");
     const loginOK = async () => {
       await moveTo([[X.user, LY], [X.login, LY]]);
-      flashDepot(pw);
-      await step("login.php: password OK (passwords.json) ✓ - session started, redirect", "login");
+      await step("Password correct ✓ - you are logged in", "login");
     };
     const checks = async allowed => {
-      await moveTo([[X.login, LY], [X.logged, LY]]);
-      await step("check_logged: session ✓", "logged");
-      await moveTo([[X.logged, LY], [X.perm, LY]]);
-      flashDepot(pw);
+      await moveTo([[X.login, LY], [X.logged, LY], [X.perm, LY]], 1100);   // just logged in: no stop at "Logged in?"
       if (allowed) {
-        await step(`check_permission(${perm}): user -> roles -> permissions ✓`, "perm");
+        await step(`${mod.name} checks: you have access ✓`, "perm");
         await moveTo([[X.perm, LY], [X.module, LY]]);
-        await step(`${mod.name} opened`, "module");
+        await step(`${mod.name} opens`, "module");
         return;
       }
       color("#e03131");
-      await step(`check_permission(${perm}): user -> roles -> permissions, not found ✗`, "perm");
+      await step(`${mod.name} checks: you have no access ✗`, "perm");
       toAudit("perm");
-      await step(`audit.log: check_permission ${perm} as user FAILED`, "perm");
+      await step("The attempt is saved in the security log", "perm");
       await moveTo([[X.perm, LY], [X.user, LY]], 1000);
-      await step(`User: no access to ${mod.name}; ask the project owner or admin for ${perm}`, "user");
+      await step(`You see "no access". Ask the project owner or the Fiona admin for access to ${mod.name}`, "user");
     };
     const CASES = [
-      ["▶ Log in", 5, async () => { await sendPassword(); await loginOK(); await checks(true); }],
+      ["▶ Log in", 4, async () => { await sendPassword(); await loginOK(); await checks(true); }],
       ["▶ Wrong password", 4, async () => {
         await sendPassword();
         await moveTo([[X.user, LY], [X.login, LY]]);
-        flashDepot(pw);
         color("#e03131");
-        await step("login.php: password does not match passwords.json ✗", "login");
+        await step("Wrong user name or password ✗", "login");
         toAudit("login");
-        await step("audit.log: login: incorrect password", "login");
+        await step("The failed login is saved in the security log", "login");
         await moveTo([[X.login, LY], [X.user, LY]]);
-        await step("User: \"Incorrect username/password. Please, try again.\"", "user");
+        await step("You see: \"Incorrect username/password. Please, try again.\"", "user");
       }],
       ["▶ Not logged in", 4, async () => {
-        await step(`User: opens ${mod.name} with a direct link, not logged in`, "user");
+        await step(`You open ${mod.name} with a link or bookmark, without logging in`, "user");
         await moveTo([[X.user, LY], [X.user, BY], [X.logged, BY], [X.logged, LY]], 1100);
         color("#e03131");
-        await step("check_logged: no session ✗", "logged");
+        await step(`${mod.name} checks: you are not logged in ✗`, "logged");
         toAudit("logged");
-        await step("audit.log: check_logged failed", "logged");
+        await step("The attempt is saved in the security log", "logged");
         await moveTo([[X.logged, LY], [X.login, LY]]);
         color("#2f9e44");
-        await step(`redirect to login.php?url=${mod.name}: log in first`, "login");
+        await step(`You go to the login page; after you log in, ${mod.name} opens`, "login");
       }],
-      ["▶ No permission", 6, async () => { await sendPassword(); await loginOK(); await checks(false); }],
+      ["▶ No permission", 5, async () => { await sendPassword(); await loginOK(); await checks(false); }],
     ];
     CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 145, 180, label, () => run(n, fn))));
 
-    setMode(mode);
     counter.textContent = "Choose a case above";
-    say("Step: Next step (or space) after each message; Auto: runs by itself");
+    say("Choose a case above, then click Next after each message");
   },
 };
