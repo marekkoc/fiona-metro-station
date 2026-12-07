@@ -20,6 +20,9 @@
 // Updated: 2026-12-07 - how to use it (under the subtitle); numbered messages, earlier ones grey; "Done - choose another case"
 // Updated: 2026-12-07 - more space between the title lines; step numbers at the stations (the same as in the messages)
 // Updated: 2026-12-07 - "Logged in?" after a login: an automatic step with a number (no Next); Back skips automatic steps
+// Updated: 2026-12-07 - seven stations: ... -> <Permission> permission? -> module -> Project access? -> Data;
+//          Exports/php/getProjects.php:13-35 (only your projects), php/downloadZipFile.php:30 (Export + Project<project>);
+//          no Export permission: the page opens without projects (index.php:22-26 does not stop it)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -33,8 +36,9 @@ SIM_SCENES.access = {
     const [vx, vy, vw, vh] = view;
     const P = (x, y) => [vx + x, vy + y];                    // scene units (0..vw, 0..vh) -> map units
     const mod = module || byId.exports;                       // opened from the building: Exports as the example
-    const LY = 255, BY = 312;                                 // the Login line; the direct link under it
-    const X = { user: 110, login: 290, logged: 470, perm: 640, module: 810 };
+    const LY = 265, BY = 322;                                 // the Login line; the direct link under it
+    const X = { user: 85, login: 215, logged: 345, perm: 460, module: 575, project: 690, data: 810 };
+    const perm = (mod.access || "Export").match(/^[A-Za-z_]+/)[0];   // the permission the module checks (stations.js access)
 
     // frame and title
     el("rect", { x: vx + 20, y: vy + 20, width: vw - 40, height: vh - 40, rx: 16, class: "sim-backdrop" }, layer);
@@ -49,7 +53,7 @@ SIM_SCENES.access = {
     el("text", { x: vx + X.user + 12, y: vy + BY + 18, class: "sim-small" }, layer)   // under the line: the step numbers are above it
       .textContent = `you choose ${mod.name}`;
     // the Login line
-    el("path", { d: `M${P(X.user, LY)} H${vx + X.module}`, class: "sim-line" }, layer);
+    el("path", { d: `M${P(X.user, LY)} H${vx + X.data}`, class: "sim-line" }, layer);
 
     // stations: name and the function under it
     const stations = {};
@@ -57,15 +61,18 @@ SIM_SCENES.access = {
       const g = el("g", { class: "station " + kind }, layer), [cx, cy] = P(X[key], LY);
       if (kind === "external") el("rect", { x: cx - 14, y: cy - 14, width: 28, height: 28, rx: 6 }, g);
       else el("circle", { cx, cy, r: kind === "module" ? 12 : 9 }, g);
-      el("text", { x: cx, y: cy - 44, "text-anchor": "middle" }, g).textContent = name;
-      el("text", { x: cx, y: cy - 26, "text-anchor": "middle", class: "sim-small" }, g).textContent = sub;
+      const lines = name.split("\n");                       // a long name in two lines
+      lines.forEach((l, i) => el("text", { x: cx, y: cy - 44 - (lines.length - 1 - i) * 18, "text-anchor": "middle" }, g).textContent = l);
+      if (sub) el("text", { x: cx, y: cy - 26, "text-anchor": "middle", class: "sim-small" }, g).textContent = sub;
       stations[key] = g;
     };
     st("user", "You", "Fiona home page", "external");
     st("login", "Login page", "user name and password", "step");
-    st("logged", "Logged in?", `checked by ${mod.name}`, "step");
-    st("perm", "Access?", `checked by ${mod.name}`, "step");
-    st("module", "🔒 " + mod.name, "module page", "module");
+    st("logged", "Logged in?", "", "step");
+    st("perm", `${perm}\npermission?`, "", "step");
+    st("module", "🔒 " + mod.name, "page opens", "module");
+    st("project", "Project\naccess?", "your projects only", "step");
+    st("data", "Data", "download", "step");
 
     // step numbers under the stations (the same numbers as in the messages); the current one orange, earlier ones grey
     const badgeLayer = el("g", {}, layer);
@@ -256,20 +263,25 @@ SIM_SCENES.access = {
       await auto(`${mod.name} checks: logged in ✓`, "logged", 500);   // automatic, 0.5 s
       await moveTo([[X.logged, LY], [X.perm, LY]]);
       if (allowed) {
-        await step(`${mod.name} checks: you have access ✓`, "perm");
+        await step(`${mod.name} checks: you have ${perm} permission ✓`, "perm");
         await moveTo([[X.perm, LY], [X.module, LY]]);
-        await step(`${mod.name} opens - you can export data from your projects`, "module");
+        await step(`${mod.name} opens`, "module");
+        await moveTo([[X.module, LY], [X.project, LY]]);
+        await step(`${mod.name} shows only the projects you have access to ✓`, "project");
+        await moveTo([[X.project, LY], [X.data, LY]]);
+        await step("You download data from your project ✓", "data");
         return;
       }
       color("#e03131");
-      await step(`${mod.name} checks: you have no access ✗`, "perm");
+      await step(`${mod.name} checks: no ${perm} permission ✗`, "perm");
       toAudit("perm");
       await step("The attempt is saved in the security log", "perm");
-      await moveTo([[X.perm, LY], [X.user, LY]], 1000);
-      await step(`You see "no access". Ask the project owner or the Fiona admin for access to ${mod.name}`, "user");
+      await moveTo([[X.perm, LY], [X.module, LY]]);
+      await step(`${mod.name} opens, but shows no projects`, "module");
+      await step("Ask the project owner or the Fiona admin for access", "module");
     };
     const CASES = [
-      ["▶ Log in", 6, async () => { await sendPassword(); await loginOK(); await checks(true); }],
+      ["▶ Log in", 8, async () => { await sendPassword(); await loginOK(); await checks(true); }],
       ["▶ Wrong password", 5, async () => {
         await sendPassword();
         color("#e03131");
@@ -290,7 +302,7 @@ SIM_SCENES.access = {
         color("#2f9e44");
         await step(`You go to the login page; after you log in, ${mod.name} opens`, "login");
       }],
-      ["▶ No permission", 7, async () => { await sendPassword(); await loginOK(); await checks(false); }],
+      ["▶ No permission", 8, async () => { await sendPassword(); await loginOK(); await checks(false); }],
     ];
     CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 162, 180, label, () => run(n, fn))));
 
