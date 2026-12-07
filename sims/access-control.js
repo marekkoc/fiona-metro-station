@@ -23,6 +23,7 @@
 // Updated: 2026-12-07 - seven stations: ... -> <Permission> permission? -> module -> Project access? -> Data;
 //          Exports/php/getProjects.php:13-35 (only your projects), php/downloadZipFile.php:30 (Export + Project<project>);
 //          no Export permission: the page opens without projects (index.php:22-26 does not stop it)
+// Updated: 2026-12-07 - fifth case: No project access (Export permission, but the project is not on your list)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -258,18 +259,24 @@ SIM_SCENES.access = {
       if (!alive()) throw new Error("closed");
     };
     const loginOK = () => step("Password correct ✓ - you are logged in", "login");
-    const checks = async allowed => {
+    const checks = async result => {                          // result: "ok" | "noperm" | "noproject"
       await moveTo([[X.login, LY], [X.logged, LY]]);
       await auto(`${mod.name} checks: logged in ✓`, "logged", 500);   // automatic, 0.5 s
       await moveTo([[X.logged, LY], [X.perm, LY]]);
-      if (allowed) {
+      if (result !== "noperm") {
         await step(`${mod.name} checks: you have ${perm} permission ✓`, "perm");
         await moveTo([[X.perm, LY], [X.module, LY]]);
         await step(`${mod.name} opens`, "module");
         await moveTo([[X.module, LY], [X.project, LY]]);
-        await step(`${mod.name} shows only the projects you have access to ✓`, "project");
-        await moveTo([[X.project, LY], [X.data, LY]]);
-        await step("You download data from your project ✓", "data");
+        if (result === "ok") {
+          await step(`${mod.name} shows only the projects you have access to ✓`, "project");
+          await moveTo([[X.project, LY], [X.data, LY]]);
+          await step("You download data from your project ✓", "data");
+          return;
+        }
+        color("#e03131");                                     // getProjects.php: the project is not on the list
+        await step(`${mod.name} shows only your projects; this one is not on the list ✗`, "project");
+        await step("Ask the project owner for access to the project", "project");
         return;
       }
       color("#e03131");
@@ -281,7 +288,7 @@ SIM_SCENES.access = {
       await step("Ask the project owner or the Fiona admin for access", "module");
     };
     const CASES = [
-      ["▶ Log in", 8, async () => { await sendPassword(); await loginOK(); await checks(true); }],
+      ["▶ Log in", 8, async () => { await sendPassword(); await loginOK(); await checks("ok"); }],
       ["▶ Wrong password", 5, async () => {
         await sendPassword();
         color("#e03131");
@@ -302,9 +309,10 @@ SIM_SCENES.access = {
         color("#2f9e44");
         await step(`You go to the login page; after you log in, ${mod.name} opens`, "login");
       }],
-      ["▶ No permission", 8, async () => { await sendPassword(); await loginOK(); await checks(false); }],
+      ["▶ No permission", 8, async () => { await sendPassword(); await loginOK(); await checks("noperm"); }],
+      ["▶ No project access", 8, async () => { await sendPassword(); await loginOK(); await checks("noproject"); }],
     ];
-    CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 162, 180, label, () => run(n, fn))));
+    CASES.forEach(([label, n, fn], i) => caseBtns.push(button(116 + i * 172, 162, 166, label, () => run(n, fn))));
 
   },
 };
