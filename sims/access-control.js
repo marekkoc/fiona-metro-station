@@ -10,6 +10,8 @@
 // Updated: 2026-12-07 - messages "<module> checks: ..."; after a login no stop at "Logged in?"
 // Updated: 2026-12-07 - Back / Next buttons and the left / right arrow keys (instead of space);
 //          Back replays the case without animation up to the previous step
+// Updated: 2026-12-07 - messages: the module opens with what you can do
+// Updated: 2026-12-07 - message lines in order: the oldest on top, the newest at the bottom (bright)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -65,12 +67,12 @@ SIM_SCENES.access = {
     };
     const audit = depot(760, 360, 130, "Security log", "failed attempts");
 
-    // message lines (the last three, the newest on top and bright)
+    // message lines (the last three, in order: the oldest on top, the newest at the bottom and bright)
     el("rect", { x: vx + 250, y: vy + 420, width: vw - 290, height: 84, rx: 8, class: "sim-msgbox" }, layer);
-    const msgs = [0, 1, 2].map(i => el("text", { x: vx + 264, y: vy + 446 + i * 24, class: "sim-msg" + (i ? "" : " sim-msg-new") }, layer));
+    const msgs = [0, 1, 2].map(i => el("text", { x: vx + 264, y: vy + 446 + i * 24, class: "sim-msg" + (i === 2 ? " sim-msg-new" : "") }, layer));
     const say = t => {
-      for (let i = msgs.length - 1; i > 0; i--) msgs[i].textContent = msgs[i - 1].textContent;
-      msgs[0].textContent = t;
+      for (let i = 0; i < msgs.length - 1; i++) msgs[i].textContent = msgs[i + 1].textContent;
+      msgs[msgs.length - 1].textContent = t;
     };
     const clearMsgs = () => msgs.forEach(m => m.textContent = "");
 
@@ -194,7 +196,7 @@ SIM_SCENES.access = {
       if (allowed) {
         await step(`${mod.name} checks: you have access ✓`, "perm");
         await moveTo([[X.perm, LY], [X.module, LY]]);
-        await step(`${mod.name} opens`, "module");
+        await step(`${mod.name} opens - you can export data from your projects`, "module");
         return;
       }
       color("#e03131");
