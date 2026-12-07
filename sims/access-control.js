@@ -25,6 +25,7 @@
 //          no Export permission: the page opens without projects (index.php:22-26 does not stop it)
 // Updated: 2026-12-07 - fifth case: No project access (Export permission, but the project is not on your list)
 // Updated: 2026-12-07 - smaller case buttons; "Not logged in" renamed "<module> before login"
+// Updated: 2026-12-07 - Wrong password: you stay on the login page (login.php shows the error)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -296,8 +297,7 @@ SIM_SCENES.access = {
         await step("Wrong user name or password ✗", "login");
         toAudit("login");
         await step("The failed login is saved in the security log", "login");
-        await moveTo([[X.login, LY], [X.user, LY]]);
-        await step("You see: \"Incorrect username/password. Please, try again.\"", "user");
+        await step("You see: \"Incorrect username/password. Please, try again.\"", "login");   // you stay on the login page
       }],
       [`▶ ${mod.name} before login`, 4, async () => {
         await step(`You choose ${mod.name} before logging in`, "user");
