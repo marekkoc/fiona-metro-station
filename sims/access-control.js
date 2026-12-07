@@ -24,6 +24,7 @@
 //          Exports/php/getProjects.php:13-35 (only your projects), php/downloadZipFile.php:30 (Export + Project<project>);
 //          no Export permission: the page opens without projects (index.php:22-26 does not stop it)
 // Updated: 2026-12-07 - fifth case: No project access (Export permission, but the project is not on your list)
+// Updated: 2026-12-07 - smaller case buttons; "Not logged in" renamed "<module> before login"
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -109,11 +110,11 @@ SIM_SCENES.access = {
     const clearMsgs = () => msgs.forEach(m => m.textContent = "");
 
     // small helper: a button (class action) at scene point (x, y)
-    const button = (x, y, w, label, onClick, cls = "") => {
+    const button = (x, y, w, label, onClick, cls = "", h = 32) => {   // h: height (small buttons: 26)
       const [bx, by] = P(x, y);
       const b = el("g", { class: "action " + cls, transform: `translate(${bx} ${by})` }, layer);
-      el("rect", { x: -w / 2, y: -16, width: w, height: 32, rx: 6 }, b);
-      el("text", { x: 0, y: 5, "text-anchor": "middle" }, b).textContent = label;
+      el("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: 6 }, b);
+      el("text", { x: 0, y: h < 32 ? 4 : 5, "text-anchor": "middle" }, b).textContent = label;
       b.addEventListener("click", onClick);
       return b;
     };
@@ -298,7 +299,7 @@ SIM_SCENES.access = {
         await moveTo([[X.login, LY], [X.user, LY]]);
         await step("You see: \"Incorrect username/password. Please, try again.\"", "user");
       }],
-      ["▶ Not logged in", 4, async () => {
+      [`▶ ${mod.name} before login`, 4, async () => {
         await step(`You choose ${mod.name} before logging in`, "user");
         await moveTo([[X.user, LY], [X.user, BY], [X.logged, BY], [X.logged, LY]], 1100);
         color("#e03131");
@@ -312,7 +313,7 @@ SIM_SCENES.access = {
       ["▶ No permission", 8, async () => { await sendPassword(); await loginOK(); await checks("noperm"); }],
       ["▶ No project access", 8, async () => { await sendPassword(); await loginOK(); await checks("noproject"); }],
     ];
-    CASES.forEach(([label, n, fn], i) => caseBtns.push(button(116 + i * 172, 162, 166, label, () => run(n, fn))));
+    CASES.forEach(([label, n, fn], i) => caseBtns.push(button(vw / 2 + (i - 2) * 160, 162, 150, label, () => run(n, fn), "small", 26)));
 
   },
 };
