@@ -10,6 +10,7 @@
 // Updated: 2026-12-02 - legend: band, parking, direction arrow
 // Updated: 2026-12-04 - big stations: optional caption under the name (sub)
 // Updated: 2026-12-04 - station panel: "CDMS" row (CDMS = REDCap or Clara)
+// Updated: 2026-12-07 - station panel: "Simulations" links (tutorials.js)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -276,6 +277,19 @@ function showInfo(g) {
     dl.appendChild(document.createElement("dd")).textContent = v;
   }
   info.appendChild(dl);
+  // other simulations about this station (tutorials.js)
+  const sims = TUTORIALS.filter(t => (t.stations || []).includes(s.id));
+  if (sims.length) {
+    const p = info.appendChild(document.createElement("p"));
+    p.className = "sims";
+    p.append("Simulations: ");
+    sims.forEach((t, i) => {
+      if (i) p.append(", ");
+      const a = p.appendChild(document.createElement("a"));
+      a.href = t.page;
+      a.textContent = t.title + " →";
+    });
+  }
   stationsLayer.querySelectorAll(".selected").forEach(e => e.classList.remove("selected"));
   g.classList.add("selected");
 }
