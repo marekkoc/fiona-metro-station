@@ -19,6 +19,7 @@
 // Updated: 2026-12-07 - the login page check goes on by itself after blinking (no Next)
 // Updated: 2026-12-07 - how to use it (under the subtitle); numbered messages, earlier ones grey; "Done - choose another case"
 // Updated: 2026-12-07 - more space between the title lines; step numbers at the stations (the same as in the messages)
+// Updated: 2026-12-07 - "Logged in?" after a login: an automatic step with a number (no Next); Back skips automatic steps
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -182,14 +183,17 @@ SIM_SCENES.access = {
 
     // one step: message, current station highlighted, counter; then wait (Back / Next or the arrow keys)
     // skipTo: replay after Back; the steps before it do not wait
-    let stepNo = 0, stepCount = 0, skipTo = 0;
-    const step = (text, key) => {
-      if (!alive()) return Promise.reject(new Error("closed"));
+    let stepNo = 0, stepCount = 0, skipTo = 0, autoNos = new Set();   // autoNos: numbers of the automatic steps
+    const show = (text, key) => {                            // the step: number, message, badge, counter, station
       stepNo++;
       say(`${stepNo}. ${text}`);                              // numbered: the order of the steps
       addBadge(stepNo, key);                                  // and the same number at the station
       counter.textContent = `Step ${stepNo} / ${stepCount}`;
       for (const k in stations) stations[k].classList.toggle("sim-current", k === key);
+    };
+    const step = (text, key) => {
+      if (!alive()) return Promise.reject(new Error("closed"));
+      show(text, key);
       if (stepNo < skipTo) return Promise.resolve();
       return new Promise((resolve, reject) => {
         pending = { resolve, reject };
@@ -197,6 +201,17 @@ SIM_SCENES.access = {
         backBtn.classList.toggle("sim-disabled", stepNo <= 1);
       });
     };
+    // an automatic step: numbered like the others, the token blinks, then it goes on by itself (no Next)
+    const auto = async (text, key, ms) => {
+      if (!alive()) throw new Error("closed");
+      show(text, key);
+      autoNos.add(stepNo);
+      if (stepNo < skipTo) return;
+      blink(ms);
+      await new Promise(r => setTimeout(r, ms));
+      if (!alive()) throw new Error("closed");
+    };
+    const prevManual = n => { do n--; while (autoNos.has(n)); return n; };   // Back: the previous step that waits
 
     // the cases: one at a time; n = number of steps (for the counter); target: replay up to this step (Back)
     let busy = false;
@@ -205,7 +220,7 @@ SIM_SCENES.access = {
       if (busy && !target) return;
       busy = true;
       caseBtns.forEach(b => b.classList.add("sim-disabled"));
-      stepNo = 0; stepCount = n; skipTo = target;
+      stepNo = 0; stepCount = n; skipTo = target; autoNos = new Set();
       doneHint.textContent = "";
       clearMsgs();
       clearBadges();
@@ -213,7 +228,7 @@ SIM_SCENES.access = {
       color("#2f9e44");
       token.setAttribute("transform", `translate(${P(X.user, LY)})`);
       try { await steps(); } catch (e) {
-        if (e.message === "back" && alive()) run(n, steps, stepNo - 1);   // Back: the same case up to the previous step
+        if (e.message === "back" && alive()) run(n, steps, prevManual(stepNo));   // Back: the same case up to the previous step
         return;                                               // or the scene closed
       }
       for (const k in stations) stations[k].classList.remove("sim-current");
@@ -238,11 +253,7 @@ SIM_SCENES.access = {
     const loginOK = () => step("Password correct ✓ - you are logged in", "login");
     const checks = async allowed => {
       await moveTo([[X.login, LY], [X.logged, LY]]);
-      if (stepNo >= skipTo) {                                 // "Logged in?": a short check (0.5 s), no message
-        for (const k in stations) stations[k].classList.toggle("sim-current", k === "logged");
-        blink(500);
-        await new Promise(r => setTimeout(r, 500));
-      }
+      await auto(`${mod.name} checks: logged in ✓`, "logged", 500);   // automatic, 0.5 s
       await moveTo([[X.logged, LY], [X.perm, LY]]);
       if (allowed) {
         await step(`${mod.name} checks: you have access ✓`, "perm");
@@ -258,7 +269,7 @@ SIM_SCENES.access = {
       await step(`You see "no access". Ask the project owner or the Fiona admin for access to ${mod.name}`, "user");
     };
     const CASES = [
-      ["▶ Log in", 5, async () => { await sendPassword(); await loginOK(); await checks(true); }],
+      ["▶ Log in", 6, async () => { await sendPassword(); await loginOK(); await checks(true); }],
       ["▶ Wrong password", 5, async () => {
         await sendPassword();
         color("#e03131");
@@ -279,7 +290,7 @@ SIM_SCENES.access = {
         color("#2f9e44");
         await step(`You go to the login page; after you log in, ${mod.name} opens`, "login");
       }],
-      ["▶ No permission", 6, async () => { await sendPassword(); await loginOK(); await checks(false); }],
+      ["▶ No permission", 7, async () => { await sendPassword(); await loginOK(); await checks(false); }],
     ];
     CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 162, 180, label, () => run(n, fn))));
 
