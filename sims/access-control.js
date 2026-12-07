@@ -12,6 +12,8 @@
 //          Back replays the case without animation up to the previous step
 // Updated: 2026-12-07 - messages: the module opens with what you can do
 // Updated: 2026-12-07 - message lines in order: the oldest on top, the newest at the bottom (bright)
+// Updated: 2026-12-07 - login: open the login page, enter, the login page checks (token blinks), result;
+//          "bookmark" instead of "link"
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -36,8 +38,8 @@ SIM_SCENES.access = {
 
     // direct link to the module (bookmark), under the line: User -> check_logged
     el("path", { d: `M${P(X.user, LY)} V${vy + BY} H${vx + X.logged} V${vy + LY}`, class: "sim-line sim-bypass" }, layer);
-    el("text", { x: vx + 200, y: vy + BY - 8, "text-anchor": "middle", class: "sim-small" }, layer)
-      .textContent = "link or bookmark to the module";
+    el("text", { x: vx + X.user + 12, y: vy + BY - 8, class: "sim-small" }, layer)
+      .textContent = `bookmark or a link from an email, straight to ${mod.name}`;
     // the Login line
     el("path", { d: `M${P(X.user, LY)} H${vx + X.module}`, class: "sim-line" }, layer);
 
@@ -51,7 +53,7 @@ SIM_SCENES.access = {
       el("text", { x: cx, y: cy - 26, "text-anchor": "middle", class: "sim-small" }, g).textContent = sub;
       stations[key] = g;
     };
-    st("user", "You", "Fiona home page or a link", "external");
+    st("user", "You", "home page or a bookmark", "external");
     st("login", "Login page", "user name and password", "step");
     st("logged", "Logged in?", `checked by ${mod.name}`, "step");
     st("perm", "Access?", `checked by ${mod.name}`, "step");
@@ -146,6 +148,15 @@ SIM_SCENES.access = {
       requestAnimationFrame(frame);
     };
     const color = c => token.querySelector("circle").setAttribute("fill", c);
+    const blink = (ms = 1500) => {                            // the token blinks: something is being checked
+      const t0 = performance.now();
+      const tick = () => {
+        const t = performance.now() - t0;
+        token.style.opacity = !alive() || t >= ms ? 1 : (Math.floor(t / 200) % 2 ? 0.25 : 1);
+        if (alive() && t < ms) setTimeout(tick, 50);
+      };
+      tick();
+    };
 
     // one step: message, current station highlighted, counter; then wait (Back / Next or the arrow keys)
     // skipTo: replay after Back; the steps before it do not wait
@@ -186,11 +197,16 @@ SIM_SCENES.access = {
       caseBtns.forEach(b => b.classList.remove("sim-disabled"));
       busy = false;
     };
-    const sendPassword = () => step("You enter your user name and password", "user");
-    const loginOK = async () => {
+    // the login page: open, enter user name and password, the check (token blinks); the result comes after it
+    const sendPassword = async () => {
+      await step("You open the login page", "user");
       await moveTo([[X.user, LY], [X.login, LY]]);
-      await step("Password correct ✓ - you are logged in", "login");
+      await step("You enter your user name and password", "login");
+      const checking = step("The login page checks your user name and password…", "login");
+      if (stepNo >= skipTo) blink();
+      await checking;
     };
+    const loginOK = () => step("Password correct ✓ - you are logged in", "login");
     const checks = async allowed => {
       await moveTo([[X.login, LY], [X.logged, LY], [X.perm, LY]], 1100);   // just logged in: no stop at "Logged in?"
       if (allowed) {
@@ -207,10 +223,9 @@ SIM_SCENES.access = {
       await step(`You see "no access". Ask the project owner or the Fiona admin for access to ${mod.name}`, "user");
     };
     const CASES = [
-      ["▶ Log in", 4, async () => { await sendPassword(); await loginOK(); await checks(true); }],
-      ["▶ Wrong password", 4, async () => {
+      ["▶ Log in", 6, async () => { await sendPassword(); await loginOK(); await checks(true); }],
+      ["▶ Wrong password", 6, async () => {
         await sendPassword();
-        await moveTo([[X.user, LY], [X.login, LY]]);
         color("#e03131");
         await step("Wrong user name or password ✗", "login");
         toAudit("login");
@@ -229,7 +244,7 @@ SIM_SCENES.access = {
         color("#2f9e44");
         await step(`You go to the login page; after you log in, ${mod.name} opens`, "login");
       }],
-      ["▶ No permission", 5, async () => { await sendPassword(); await loginOK(); await checks(false); }],
+      ["▶ No permission", 7, async () => { await sendPassword(); await loginOK(); await checks(false); }],
     ];
     CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 145, 180, label, () => run(n, fn))));
 
