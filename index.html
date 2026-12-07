@@ -5,6 +5,7 @@
      Updated: 2026-12-04 - REDCap -> CDMS in visible texts
      Updated: 2026-12-07 - Access control: building and padlocks (styles, legend)
      Updated: 2026-12-07 - simulations of single stations: zoom in on the map (tutorials.js, sims/), bar with ✕
+     Updated: 2026-12-07 - styles of the Access control scene (sims/access-control.js)
      Open directly in the browser (file://), no server needed (Bootstrap CSS comes from the CDN). -->
 <html lang="en">
 <head>
@@ -164,6 +165,19 @@
     .sim-backdrop { fill: #fff; stroke: #212529; stroke-width: 2; }
     .sim-title { font-size: 28px; font-weight: 800; fill: #212529; }
     .sim-text { font-size: 18px; fill: #495057; }
+    /* Access control scene (sims/access-control.js) */
+    .sim-line { fill: none; stroke: #495057; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+    .sim-bypass { stroke: #adb5bd; stroke-width: 4; stroke-dasharray: 8 8; }
+    .sim-link { stroke: #757575; stroke-width: 3; stroke-dasharray: 4 6; }
+    #sim-layer .station text { font-size: 16px; font-weight: 700; }
+    #sim-layer text.sim-small { font-size: 12px; font-weight: 400; fill: #495057; }
+    .sim-depot rect { fill: #f1f3f5; stroke: #212529; stroke-width: 2; }
+    .sim-depot text { font-size: 15px; font-weight: 700; fill: #212529; }
+    .sim-depot.sim-hl rect { fill: #fff3bf; stroke: #fab005; stroke-width: 4; }
+    .sim-msgbox { fill: #1b1f23; }
+    .sim-msg { font: 14px ui-monospace, monospace; fill: #ffd43b; }
+    .sim-icon { font-size: 24px; pointer-events: none; }
+    .sim-token circle { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 2px #212529); }
   </style>
 </head>
 <body>
