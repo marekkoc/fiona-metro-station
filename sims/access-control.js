@@ -17,6 +17,8 @@
 // Updated: 2026-12-07 - simpler texts: "Fiona home page", "you choose <module>" (no bookmark, no link)
 // Updated: 2026-12-07 - after a login: 0.5 s stop at "Logged in?" (the token blinks), no message
 // Updated: 2026-12-07 - the login page check goes on by itself after blinking (no Next)
+// Updated: 2026-12-07 - how to use it (under the subtitle); numbered messages, earlier ones grey; "Done - choose another case"
+// Updated: 2026-12-07 - more space between the title lines; step numbers at the stations (the same as in the messages)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - MD5 of the password made in the browser, compared with $USERS (passwords.json);
 //     OK: $_SESSION["logged"], redirect to the module; wrong: audit("login", "incorrect password ...")
@@ -30,18 +32,20 @@ SIM_SCENES.access = {
     const [vx, vy, vw, vh] = view;
     const P = (x, y) => [vx + x, vy + y];                    // scene units (0..vw, 0..vh) -> map units
     const mod = module || byId.exports;                       // opened from the building: Exports as the example
-    const LY = 230, BY = 290;                                 // the Login line; the direct link under it
+    const LY = 255, BY = 312;                                 // the Login line; the direct link under it
     const X = { user: 110, login: 290, logged: 470, perm: 640, module: 810 };
 
     // frame and title
     el("rect", { x: vx + 20, y: vy + 20, width: vw - 40, height: vh - 40, rx: 16, class: "sim-backdrop" }, layer);
-    el("text", { x: vx + vw / 2, y: vy + 70, "text-anchor": "middle", class: "sim-title" }, layer).textContent = "Access control";
-    el("text", { x: vx + vw / 2, y: vy + 102, "text-anchor": "middle", class: "sim-text" }, layer)
+    el("text", { x: vx + vw / 2, y: vy + 62, "text-anchor": "middle", class: "sim-title" }, layer).textContent = "Access control";
+    el("text", { x: vx + vw / 2, y: vy + 96, "text-anchor": "middle", class: "sim-text" }, layer)
       .textContent = `Explained based on the ${mod.name} module`;
+    el("text", { x: vx + vw / 2, y: vy + 124, "text-anchor": "middle", class: "sim-small" }, layer)
+      .textContent = "Choose a case, then click Next ▶ for each step. ◀ Back goes one step back.";
 
     // direct link to the module (bookmark), under the line: User -> check_logged
     el("path", { d: `M${P(X.user, LY)} V${vy + BY} H${vx + X.logged} V${vy + LY}`, class: "sim-line sim-bypass" }, layer);
-    el("text", { x: vx + X.user + 12, y: vy + BY - 8, class: "sim-small" }, layer)
+    el("text", { x: vx + X.user + 12, y: vy + BY + 18, class: "sim-small" }, layer)   // under the line: the step numbers are above it
       .textContent = `you choose ${mod.name}`;
     // the Login line
     el("path", { d: `M${P(X.user, LY)} H${vx + X.module}`, class: "sim-line" }, layer);
@@ -61,6 +65,20 @@ SIM_SCENES.access = {
     st("logged", "Logged in?", `checked by ${mod.name}`, "step");
     st("perm", "Access?", `checked by ${mod.name}`, "step");
     st("module", "🔒 " + mod.name, "module page", "module");
+
+    // step numbers under the stations (the same numbers as in the messages); the current one orange, earlier ones grey
+    const badgeLayer = el("g", {}, layer);
+    let badges = {};                                          // station key -> [badge]
+    const addBadge = (n, key) => {
+      for (const k in badges) badges[k].forEach(b => b.querySelector("circle").setAttribute("fill", "#868e96"));
+      const g = el("g", {}, badgeLayer);
+      el("circle", { r: 10, fill: "#e8590c" }, g);
+      el("text", { y: 4, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: "#fff" }, g).textContent = n;
+      const list = (badges[key] = badges[key] || []);
+      list.push(g);
+      list.forEach((b, i) => b.setAttribute("transform", `translate(${vx + X[key] + (i - (list.length - 1) / 2) * 24} ${vy + LY + 30})`));
+    };
+    const clearBadges = () => { badgeLayer.replaceChildren(); badges = {}; };
 
     // depot: audit.log (failed checks)
     const depot = (x, y, w, name, sub) => {
@@ -96,6 +114,7 @@ SIM_SCENES.access = {
     const backBtn = button(75, 395, 100, "◀ Back", () => back(), "sim-next sim-disabled");
     const nextBtn = button(185, 395, 100, "Next ▶", () => next(), "sim-next");
     const counter = el("text", { x: vx + 130, y: vy + 445, "text-anchor": "middle", class: "sim-text" }, layer);
+    const doneHint = el("text", { x: vx + 130, y: vy + 466, "text-anchor": "middle", class: "sim-small" }, layer);   // under "Done"
     const release = () => {
       const p = pending;
       pending = null;
@@ -166,8 +185,9 @@ SIM_SCENES.access = {
     let stepNo = 0, stepCount = 0, skipTo = 0;
     const step = (text, key) => {
       if (!alive()) return Promise.reject(new Error("closed"));
-      say(text);
       stepNo++;
+      say(`${stepNo}. ${text}`);                              // numbered: the order of the steps
+      addBadge(stepNo, key);                                  // and the same number at the station
       counter.textContent = `Step ${stepNo} / ${stepCount}`;
       for (const k in stations) stations[k].classList.toggle("sim-current", k === key);
       if (stepNo < skipTo) return Promise.resolve();
@@ -186,7 +206,9 @@ SIM_SCENES.access = {
       busy = true;
       caseBtns.forEach(b => b.classList.add("sim-disabled"));
       stepNo = 0; stepCount = n; skipTo = target;
+      doneHint.textContent = "";
       clearMsgs();
+      clearBadges();
       token.style.display = "";
       color("#2f9e44");
       token.setAttribute("transform", `translate(${P(X.user, LY)})`);
@@ -196,7 +218,8 @@ SIM_SCENES.access = {
       }
       for (const k in stations) stations[k].classList.remove("sim-current");
       token.style.display = "none";
-      counter.textContent = `Done (${stepCount} steps)`;
+      counter.textContent = "Done";
+      doneHint.textContent = "choose another case";
       caseBtns.forEach(b => b.classList.remove("sim-disabled"));
       busy = false;
     };
@@ -205,7 +228,7 @@ SIM_SCENES.access = {
       await step("You open the login page", "user");
       await moveTo([[X.user, LY], [X.login, LY]]);
       await step("You enter your user name and password", "login");
-      say("The login page checks your user name and password…");   // not a step: goes on by itself after blinking
+      say("   The login page checks your user name and password…");   // not a step (no number): goes on by itself
       if (stepNo >= skipTo) {
         blink();
         await new Promise(r => setTimeout(r, 1500));
@@ -258,9 +281,7 @@ SIM_SCENES.access = {
       }],
       ["▶ No permission", 6, async () => { await sendPassword(); await loginOK(); await checks(false); }],
     ];
-    CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 145, 180, label, () => run(n, fn))));
+    CASES.forEach(([label, n, fn], i) => caseBtns.push(button(160 + i * 200, 162, 180, label, () => run(n, fn))));
 
-    counter.textContent = "Choose a case above";
-    say("Choose a case above, then click Next (or press →) after each message");
   },
 };
