@@ -50,6 +50,7 @@
 // Updated: 2026-12-04 - legend: "CDMS line (metadata)", with the CDMS full name
 // Updated: 2026-12-04 - STATION_DESC: CDMS instead of REDCap, full name in the CDMS description
 // Updated: 2026-12-04 - board messages: "<-> CDMS:" instead of "<-> REDCap:"
+// Updated: 2026-12-07 - Fiona zone 20 px wider to the right (Export button inside); Pseudonymization (Exports) in the band x=1400
 // Updated: 2026-12-07 - Access control (AC.php): building "access" (type building) and field access (padlock) at modules with login
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
@@ -69,7 +70,7 @@ const PARKING = { station: "quarantine", x: 503, y: 442, w: 194, h: 96, cols: 3,
 // Fiona zone (light background box)
 // Layout left -> right (2026-12-02): sources on the left (Clinical PACS top left), Fiona in the middle,
 // Research PACS top right and the Exports targets on the right
-const FIONA_ZONE = { x: 360, y: 210, w: 990, h: 760 };
+const FIONA_ZONE = { x: 360, y: 210, w: 1010, h: 760 };   // w: room for the Export button (vehicles.js)
 
 // Anonymization band around Fiona (map.js 0c): all data leave Fiona through it, the anonymization circles are in it.
 // gap, width: px from the Fiona zone; gaps: [x, y, w, h] = openings for incoming data that are not anonymized
@@ -145,8 +146,8 @@ const STATIONS = [
     anon: { x: 1210, y: 190, dir: "v", types: ["meta", "image"], replace: true } },
   { id: "anonym_noassign", name: "Anonymization (NoAssign)", type: "step", x: 330, y: 350,   // workflowFionaAnalyzer.php:283 rewritepixel, :299 anonymize
     anon: { x: 338, y: 350, dir: "l", types: ["meta", "image"], replace: true } },
-  { id: "anonym_exports", name: "Pseudonymization (Exports)", type: "step", x: 1380, y: 630,   // createZipFileCmd.php:463-652 dcmodify
-    anon: { x: 1380, y: 630, types: ["meta"], replace: true },
+  { id: "anonym_exports", name: "Pseudonymization (Exports)", type: "step", x: 1400, y: 630,   // createZipFileCmd.php:463-652 dcmodify
+    anon: { x: 1400, y: 630, types: ["meta"], replace: true },
     log: "leaves Fiona pseudonymized (PatientID, PatientName, AccessionNumber rewritten)" },
   { id: "anonym_exports_left", name: "Pseudonymization (Exports)", type: "step", x: 330, y: 370,
     anon: { x: 330, y: 370, types: ["meta"], replace: true },
