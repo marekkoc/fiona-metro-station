@@ -11,6 +11,7 @@
 // Updated: 2026-12-08 - Attach: own steps (PDF/JPG after login; no permission check when the page opens)
 // Updated: 2026-12-08 - Attach: DICOM and WSI cases without login (a dashed bypass from You to Open Attach)
 // Updated: 2026-12-08 - Duplicate: own steps (source and target project, duplicate); every padlock has its own scene
+// Updated: 2026-12-08 - Exports subtitle without "example"
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
@@ -36,7 +37,7 @@ SIM_SCENES.access = {
     // each module with its own steps: subtitle, x of your steps (stations) and Fiona's work (gears) between them
     const FLOWS = {
       exports: {
-        sub: "How you get to your data - example: Exports",
+        sub: "How you download the data of your project",
         X: { user: 90, login: 250, gA: 345, module: 440, gB: 535, project: 630, gC: 725, data: 820 },
         stations: [["project", "Choose\na project"], ["data", "Download"]],
       },
@@ -65,7 +66,7 @@ SIM_SCENES.access = {
         gears: ["gA", "gB", "gC", "gD"],
       },
     };
-    const flowId = module && FLOWS[module.id] ? module.id : "exports";   // other padlocks: Exports as the example
+    const flowId = module && FLOWS[module.id] ? module.id : "exports";   // a module without its own steps: Exports
     const F = FLOWS[flowId], mod = byId[flowId], X = F.X;
 
     // frame and title
