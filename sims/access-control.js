@@ -7,12 +7,15 @@
 // Updated: 2026-12-08 - Wrong password and No access go on to a good end (correct password; access given)
 // Updated: 2026-12-08 - own steps per module (FLOWS): Exports and Migrate; other padlocks still show Exports
 // Updated: 2026-12-08 - Migrate: "Fiona checks your permissions" as in Exports (the right is given by the admin)
+// Updated: 2026-12-08 - NoAssign: own steps (choose a study, Export, download the ZIP)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
 //   Exports/php/getProjects.php:13-35 - only your projects; php/downloadZipFile.php:30 - project access checked again
 //   Migrate (checked 2026-12-08): index.php:23-27 - permission Migrate checked but not used (any logged-in user);
 //   js/all.js:77-86 Search (coupling list in CDMS), :97-100 Valid? / Validate All (Clinical PACS), :137-140 Move
+//   NoAssign (checked 2026-12-08): index.php:21-25 - permission Export checked but not used; js/all.js:13 study list
+//   (Assign/php/getNoTransferred.php), :160-195 Export (php/workflowFionaAnalyzer.php: login only), download of the ZIP
 
 SIM_SCENES.access = {
   draw(layer, { view, module }) {
@@ -30,6 +33,11 @@ SIM_SCENES.access = {
         sub: "How you bring your studies from Clinical PACS to Research PACS",
         X: { user: 90, login: 210, gA: 300, module: 390, search: 490, gB: 580, validate: 670, gC: 755, move: 840 },
         stations: [["search", "Search the\ncoupling list"], ["validate", "Validate\nAll"], ["move", "Move\nAll"]],
+      },
+      noassign: {
+        sub: "How you export a study that is not assigned to a project",
+        X: { user: 90, login: 205, gA: 290, module: 375, gB: 465, study: 560, export: 660, gC: 750, download: 840 },
+        stations: [["study", "Choose\na study"], ["export", "Export"], ["download", "Download"]],
       },
     };
     const flowId = module && FLOWS[module.id] ? module.id : "exports";   // other padlocks: Exports as the example
@@ -290,6 +298,23 @@ SIM_SCENES.access = {
           await moveTo("move");
           await step("You click Move All ✓", "move");
           await fiona("Fiona moves the studies from Clinical PACS to Research PACS…", "move", 1800);
+        }],
+        wrongPassword,
+      ],
+      noassign: [                                             // no "No access": NoAssign checks the permission but does not use it
+        ["▶ Log in and export", 6, async () => {
+          await logIn();
+          await moduleOpens();
+          await moveTo("gB");
+          await fiona("Fiona loads the list of studies in quarantine…", "gB");
+          await moveTo("study");
+          await step("You choose a study and enter project, participant and event", "study");
+          await moveTo("export");
+          await step("You choose Download and click Export", "export");
+          await moveTo("gC");
+          await fiona("Fiona pseudonymizes the study and packs it into a ZIP…", "gC", 1500);
+          await moveTo("download");
+          await step("You download the ZIP ✓", "download");
         }],
         wrongPassword,
       ],
