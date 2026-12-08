@@ -8,6 +8,7 @@
      Updated: 2026-12-07 - styles of the Access control scene (sims/access-control.js)
      Updated: 2026-12-07 - Access control scene: Step / Auto modes, current station, disabled case buttons
      Updated: 2026-12-07 - Access control scene: earlier messages grey
+     Updated: 2026-12-08 - Access control scene: Fiona gears and Fiona message lines
      Open directly in the browser (file://), no server needed (Bootstrap CSS comes from the CDN). -->
 <html lang="en">
 <head>
@@ -188,6 +189,11 @@
     .action.sim-mode.sim-active rect { fill: #212529; stroke: #ffd43b; }
     .action.sim-mode.sim-active text { fill: #fff; }
     .action.sim-disabled { opacity: 0.35; pointer-events: none; }
+    .sim-gear circle { fill: #e7f5ff; stroke: #1c7ed6; stroke-width: 3; }
+    .sim-gear text { font-size: 18px; fill: #1c7ed6; }
+    #sim-layer .sim-gear text.sim-small { font-size: 12px; fill: #1c7ed6; font-weight: 700; }
+    .sim-msg-fiona { fill: #4dabf7; font-style: italic; }
+    .sim-msg-fiona.sim-msg-new { fill: #a5d8ff; }
   </style>
 </head>
 <body>
