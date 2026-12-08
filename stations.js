@@ -54,6 +54,7 @@
 // Updated: 2026-12-07 - NoAssign (y=390) and the main row (Scanners, Quarantine, Assign: y=530) 40 px lower: NoAssign apart from Migrate
 // Updated: 2026-12-07 - Access control (AC.php): building "access" (type building) and field access (padlock) at modules with login
 // Updated: 2026-12-07 - STATION_DESC access: text for end users
+// Updated: 2026-12-08 - field access: text for end users (permission names from the code in comments)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -93,6 +94,7 @@ const ANON_BAND = { gap: 10, width: 40, gaps: [
 // log: text shown on the log board when a vehicle passes (EXAMPLE texts, not real Fiona logs yet)
 // redcap: message to/from REDCap when a vehicle passes; shown on the board as a REDCap entry (EXAMPLE texts)
 // access: login required (AC.php check_logged) and the permission checked (check_permission); drawn as a padlock,
+//         text for end users shown in the "Access" row of the station panel,
 //         lock: [dx, dy] = padlock position from the station centre (default [-22, -18])
 // type building: not on a line (Access control), drawn as a box with a padlock and the name inside
 const STATIONS = [
@@ -115,15 +117,15 @@ const STATIONS = [
   { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 130, y: 850, label: "overbutton" },
   // inside Fiona, left part
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 460, y: 250, label: "right",
-    access: "Migrate",                                          // Migrate/index.php:20-24
+    access: "Log in. Your account needs the Migrate right.",   // permission Migrate; Migrate/index.php:20-24
     redcap: "Migrate <-> CDMS: coupling list searched" },     // steps: vehicles.js MIGRATE
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",  x: 440, y: 390, label: "above",
-    access: "Export", lock: [56, -22],                          // right of the name; NoAssign/index.php:18-22
+    access: "Log in. Your account needs the Export right.", lock: [56, -22],   // lock right of the name; permission Export; NoAssign/index.php:18-22
     redcap: "NoAssign <-> CDMS: quarantine records read, status saved" },
   { id: "quarantine", name: "Quarantine",        type: "step",     x: 600, y: 530, parking: true, label: "belowparking",   // drawn as PARKING
     log: "received, stored in quarantine" },
   { id: "attach",     name: "Attach",            type: "module", line: "attach",    x: 470, y: 790, label: "belowright",
-    access: "Attach (PDF/JPG only; the page itself without login)",   // Attach/index.php:22-31, php/attachPDFToStudy.php:13-15
+    access: "The page opens without login. To add PDF/JPG files: log in, your account needs the Attach right.",   // permission Attach (PDF/JPG only); Attach/index.php:22-31, php/attachPDFToStudy.php:13-15
     redcap: "Attach <-> CDMS: project and study records read, saved" },
   // inside Fiona, main flow (y=530) and the Migrate band (y=320)
   { id: "assign",     name: "Assign",            type: "module", line: "import",    x: 840, y: 530, label: "above",
@@ -131,10 +133,11 @@ const STATIONS = [
     redcap: "Assign <-> CDMS: project, participant and event saved" },
   // inside Fiona, right part
   { id: "duplicate",  name: "Duplicate",         type: "module", line: "duplicate", x: 1040, y: 270, label: "overbutton",
-    access: "Duplicate (page), Export (actions)", lock: [24, -16],   // Duplicate/index.php:16-23, process.php:7
+    access: "Log in. To open the page: the Duplicate right. To copy studies: the Export right.", lock: [24, -16],   // permissions Duplicate (page), Export (actions); Duplicate/index.php:16-23, process.php:7
     redcap: "Duplicate <-> CDMS: target project participant read" },
   { id: "exports",    name: "Exports",           type: "module", line: "export",    x: 1250, y: 630, label: "aboveright",
-    access: "Export; TSD_EXPORT_<project> (Secure platforms); Export and Project<project> (download)",   // Exports/index.php:16-23, php/appendToDownloadList.php:96, php/downloadZipFile.php:30
+    access: "Log in. Your account needs the Export right. To send to a secure platform (TSD): rights for that project in TSD. To download: rights for that project.",
+    // permissions Export; TSD_EXPORT_<project> (Secure platforms); Export and Project<project> (download); Exports/index.php:16-23, php/appendToDownloadList.php:96, php/downloadZipFile.php:30
     redcap: "Exports <-> CDMS: project and participant IDs read" },
   // bottom edge of Fiona
   { id: "redcap",     name: "CDMS", sub: "(REDCap / Clara)", type: "module", big: true, h: 24, up: 32, x: 840, y: 950 },   // box y 906-962: small gap above the Fiona zone bottom (970)

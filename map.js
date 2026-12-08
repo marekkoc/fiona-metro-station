@@ -11,6 +11,7 @@
 // Updated: 2026-12-04 - big stations: optional caption under the name (sub)
 // Updated: 2026-12-04 - station panel: "CDMS" row (CDMS = REDCap or Clara)
 // Updated: 2026-12-07 - Access control: building (type building), padlocks at stations with field access, "Access" row
+// Updated: 2026-12-08 - "Access" row: the station's access text as it is (text for end users)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -281,7 +282,7 @@ function showInfo(g) {
   const s = byId[g.dataset.id], d = STATION_DESC[s.id] || {};
   const rows = [["Role", d.role], ["In", d.in], ["Out", d.out], ["User action", d.action],
                 ["CDMS", s.redcap ? s.redcap.split(": ")[1] : null],
-                ["Access", s.access ? "login + permission: " + s.access : null]];
+                ["Access", s.access || null]];
   info.replaceChildren();
   info.appendChild(document.createElement("h2")).textContent = s.name;   // HTML, not el() (el makes SVG elements)
   const dl = document.createElement("dl");
