@@ -8,6 +8,8 @@
 // Updated: 2026-12-08 - own steps per module (FLOWS): Exports and Migrate; other padlocks still show Exports
 // Updated: 2026-12-08 - Migrate: "Fiona checks your permissions" as in Exports (the right is given by the admin)
 // Updated: 2026-12-08 - NoAssign: own steps (choose a study, Export, download the ZIP)
+// Updated: 2026-12-08 - Attach: own steps (PDF/JPG after login; no permission check when the page opens)
+// Updated: 2026-12-08 - Attach: DICOM and WSI cases without login (a dashed bypass from You to Open Attach)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
@@ -16,6 +18,11 @@
 //   js/all.js:77-86 Search (coupling list in CDMS), :97-100 Valid? / Validate All (Clinical PACS), :137-140 Move
 //   NoAssign (checked 2026-12-08): index.php:21-25 - permission Export checked but not used; js/all.js:13 study list
 //   (Assign/php/getNoTransferred.php), :160-195 Export (php/workflowFionaAnalyzer.php: login only), download of the ZIP
+//   Attach (checked 2026-12-08): index.php:20-31 opens without login, :284-293 Import PDF/JPG only after login;
+//   js/all.js:616 studies via Exports/php/infoForThisStudy.php:25-61 (project access); php/attachPDFToStudy.php:13-73
+//   Attach right for this project, else "Failed authentication, no permission to Attach" (audit FAILED);
+//   upload.php (no login): DICOM ZIP :128-165 unpacked, dcmodify project/participant/event, s2m.sh to Fiona (Assign);
+//   WSI (svs, ndpi) :187-260 saved with a .json, processed later (process_tiff.sh: wsi-anon, DICOM, Research PACS)
 
 SIM_SCENES.access = {
   draw(layer, { view, module }) {
@@ -39,6 +46,14 @@ SIM_SCENES.access = {
         X: { user: 90, login: 205, gA: 290, module: 375, gB: 465, study: 560, export: 660, gC: 750, download: 840 },
         stations: [["study", "Choose\na study"], ["export", "Export"], ["download", "Download"]],
       },
+      attach: {
+        sub: "How you upload your files: DICOM and WSI without login, PDF/JPG after login",
+        X: { user: 90, login: 190, gA: 270, module: 350, project: 445, import: 540, gB: 620, attach: 700, gC: 780, study: 860 },
+        stations: [["project", "Choose\na project"], ["import", "Import"], ["attach", "Attach"], ["study", "Your\nstudy"]],
+        noCheckOnOpen: true,                                  // the page opens without a permission check
+        bypass: true,                                         // DICOM and WSI: from You to Open Attach without login
+        opens: "Attach opens ✓, with the Import PDF/JPG button",
+      },
     };
     const flowId = module && FLOWS[module.id] ? module.id : "exports";   // other padlocks: Exports as the example
     const F = FLOWS[flowId], mod = byId[flowId], X = F.X;
@@ -52,6 +67,13 @@ SIM_SCENES.access = {
       .textContent = "Choose a case. Numbered steps are yours: click Next ▶. At ⚙ Fiona works by itself.";
 
     el("path", { d: `M${P(X.user, LY)} H${vx + Math.max(...Object.values(X))}`, class: "sim-line" }, layer);   // to the last station
+    // bypass without login (Attach: DICOM, WSI): a dashed arc over Log in, from You to Open Attach
+    let bypass = null;
+    if (F.bypass) {
+      const [ux, uy] = P(X.user, LY), [mx] = P(X.module, LY);
+      bypass = el("path", { d: `M${ux},${uy} C${ux + 50},${uy - 110} ${mx - 50},${uy - 110} ${mx},${uy}`, class: "sim-line sim-bypass" }, layer);
+      el("text", { x: (ux + mx) / 2, y: uy - 90, "text-anchor": "middle", class: "sim-small" }, layer).textContent = "without login";
+    }
 
     // stations (your steps) and gears (Fiona)
     const stations = {};
@@ -157,6 +179,19 @@ SIM_SCENES.access = {
       requestAnimationFrame(frame);
     });
     let tokenAt = P(X.user, LY);
+    const moveAlong = (path, key, ms = 900) => new Promise(r => {   // along a path (the bypass) to a station
+      const L = path.getTotalLength(), end = path.getPointAtLength(L);
+      tokenAt = [end.x, end.y];
+      if (replay()) { token.setAttribute("transform", `translate(${end.x} ${end.y})`); return r(); }
+      const t0 = performance.now();
+      const frame = now => {
+        if (!alive()) return r();
+        const f = Math.min(1, (now - t0) / ms), p = path.getPointAtLength(L * f);
+        token.setAttribute("transform", `translate(${p.x} ${p.y})`);
+        if (f < 1) requestAnimationFrame(frame); else r();
+      };
+      requestAnimationFrame(frame);
+    });
     const color = c => token.querySelector("circle").setAttribute("fill", c);
     const blink = ms => {                                     // the token blinks: Fiona is working
       const t0 = performance.now();
@@ -234,9 +269,9 @@ SIM_SCENES.access = {
       await fiona("Fiona checks your user name and password…", "gA");
     };
     const moduleOpens = async () => {
-      await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
+      if (!F.noCheckOnOpen) await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
       await moveTo("module");
-      await step(`${mod.name} opens ✓`, "module");
+      await step(F.opens || `${mod.name} opens ✓`, "module");
     };
     const wrongPassword = ["▶ Wrong password", 5, async () => {
       await logIn();
@@ -318,8 +353,77 @@ SIM_SCENES.access = {
         }],
         wrongPassword,
       ],
+      attach: (() => {
+        const toAttach = async () => {                        // steps 1-6: log in, project, Import PDF/JPG, Attach
+          await logIn();
+          await moduleOpens();
+          await moveTo("project");
+          await step("You choose your project, participant and event", "project");
+          await moveTo("import");
+          await step("You click Import PDF/JPG", "import");
+          await moveTo("gB");
+          await fiona("Fiona checks your access to this project…", "gB");
+          await fiona("Fiona loads the studies from Research PACS…", "gB");
+          await moveTo("attach");
+          await step("You choose a study and your PDF/JPG file, then click Attach", "attach");
+          await moveTo("gC");
+          await fiona("Fiona checks your Attach right for this project…", "gC");
+        };
+        const attached = async () => {
+          await fiona("Fiona converts the file to DICOM and sends it to Research PACS…", "gC", 1500);
+          await moveTo("study");
+          await step("Your PDF/JPG is in the study ✓", "study");
+        };
+        const noLogin = async () => {                         // DICOM and WSI: steps 1-2 without login
+          await step("You open Attach - no login needed", "user");
+          await moveAlong(bypass, "module");
+          await step("Attach opens ✓", "module");
+          await moveTo("project");
+        };
+        return [
+          ["▶ DICOM (no login)", 5, async () => {
+            await noLogin();
+            await step("You choose a radiology project, participant and event", "project");
+            await moveTo("import");
+            await step("You choose your ZIP with DICOM files and click Import DICOM", "import");
+            await moveTo("gB");
+            await fiona("Fiona unpacks the ZIP, writes project, participant and event…", "gB", 1500);
+            await fiona("Fiona sends the files to Quarantine…", "gB");
+            await moveTo("study", 900);
+            await step("After some minutes your study is in Assign: forward it there ✓", "study");
+          }],
+          ["▶ WSI (no login)", 5, async () => {
+            await noLogin();
+            await step("You choose a pathology project and fill in the fields", "project");
+            await moveTo("import");
+            await step("You choose your WSI file (svs, ndpi) and click Import", "import");
+            await moveTo("gB");
+            await fiona("Fiona saves the file; processing runs later…", "gB");
+            await fiona("Fiona anonymizes the WSI and converts it to DICOM…", "gB", 1500);
+            await fiona("Fiona sends it to Research PACS…", "gB");
+            await moveTo("study", 900);
+            await step("Your WSI is in Research PACS ✓", "study");
+          }],
+          ["▶ PDF/JPG (log in)", 7, async () => { await toAttach(); await attached(); }],
+          wrongPassword,
+          ["▶ No access", 10, async () => {
+            await toAttach();
+            color("#e03131");
+            await fiona("Fiona saves the refused attempt in the security log", "gC", 900);
+            await moveTo("attach");
+            await step("No permission to Attach for this project ✗", "attach");
+            await step("Ask the project owner or the Fiona admin for the Attach right", "attach");
+            color("#2f9e44");                                 // right given: Attach again
+            await step("You get the Attach right and click Attach again", "attach");
+            await moveTo("gC");
+            await fiona("Fiona checks your Attach right for this project…", "gC");
+            await attached();
+          }],
+        ];
+      })(),
     }[flowId];
+    const [bw, gap] = CASES.length > 3 ? [160, 168] : [180, 190];   // five cases (Attach): narrower buttons
     CASES.forEach(([label, n, fn], i) => caseBtns.push(
-      button(vw / 2 + (i - (CASES.length - 1) / 2) * 190, 165, 180, label, () => run(n, fn), "small", 26)));
+      button(vw / 2 + (i - (CASES.length - 1) / 2) * gap, 165, bw, label, () => run(n, fn), "small", 26)));
   },
 };
