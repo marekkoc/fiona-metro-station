@@ -4,6 +4,7 @@
 //          Fiona's automatic work at the gears (⚙) between them: unnumbered message lines, no Next;
 //          three cases (Log in and download, Wrong password, No access); no security log depot, no "before login" line
 // Updated: 2026-12-08 - every padlock opens the scene with Exports as the example
+// Updated: 2026-12-08 - Wrong password and No access go on to a good end (correct password; access given)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
@@ -228,20 +229,33 @@ SIM_SCENES.access = {
         await moveTo("data");
         await step("You download the data ✓", "data");
       }],
-      ["▶ Wrong password", 3, async () => {
+      ["▶ Wrong password", 5, async () => {
         await logIn();
         color("#e03131");
         await fiona("Fiona saves the failed login in the security log", "gA", 900);
         await moveTo("login");
         await step("Wrong user name or password ✗ - try again", "login");
+        color("#2f9e44");                                     // the second try: correct password
+        await step("You enter the correct password", "login");
+        await moveTo("gA");
+        await fiona("Fiona checks your user name and password…", "gA");
+        await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
+        await moveTo("module");
+        await step(`${mod.name} opens ✓`, "module");
       }],
-      ["▶ No access", 5, async () => {
+      ["▶ No access", 7, async () => {
         await logIn();
         await openModule();
         color("#e03131");
         await moveTo("project");
         await step("Your project is not on the list ✗", "project");
         await step("Ask the project owner or the Fiona admin for access", "project");
+        color("#2f9e44");                                     // access given: the list again
+        await step("You get access to the project", "project");
+        await moveTo("gB");
+        await fiona("Fiona loads the list of your projects…", "gB");
+        await moveTo("project");
+        await step("Your project is on the list ✓ - choose it and download", "project");
       }],
     ];
     CASES.forEach(([label, n, fn], i) => caseBtns.push(button(vw / 2 + (i - 1) * 190, 165, 180, label, () => run(n, fn), "small", 26)));
