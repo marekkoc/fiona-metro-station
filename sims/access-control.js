@@ -6,6 +6,7 @@
 // Updated: 2026-12-08 - every padlock opens the scene with Exports as the example
 // Updated: 2026-12-08 - Wrong password and No access go on to a good end (correct password; access given)
 // Updated: 2026-12-08 - own steps per module (FLOWS): Exports and Migrate; other padlocks still show Exports
+// Updated: 2026-12-08 - Migrate: "Fiona checks your permissions" as in Exports (the right is given by the admin)
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
@@ -225,8 +226,7 @@ SIM_SCENES.access = {
       await fiona("Fiona checks your user name and password…", "gA");
     };
     const moduleOpens = async () => {
-      if (flowId !== "migrate")                               // Migrate: the permission is checked but not used
-        await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
+      await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
       await moveTo("module");
       await step(`${mod.name} opens ✓`, "module");
     };
@@ -275,7 +275,7 @@ SIM_SCENES.access = {
           await step("Your project is on the list ✓ - choose it and download", "project");
         }],
       ],
-      migrate: [                                              // no "No access": any logged-in user can use Migrate
+      migrate: [                                              // no "No access": Migrate checks the permission but does not use it
         ["▶ Log in and migrate", 6, async () => {
           await logIn();
           await moduleOpens();
