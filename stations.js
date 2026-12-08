@@ -55,6 +55,7 @@
 // Updated: 2026-12-07 - Access control (AC.php): building "access" (type building) and field access (padlock) at modules with login
 // Updated: 2026-12-07 - STATION_DESC access: text for end users
 // Updated: 2026-12-08 - field access: text for end users (permission names from the code in comments)
+// Updated: 2026-12-08 - Migrate access: any logged-in user (permission Migrate checked but not used)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -117,7 +118,9 @@ const STATIONS = [
   { id: "pdfjpg",     name: "PDF/JPG",           type: "external", x: 130, y: 850, label: "overbutton" },
   // inside Fiona, left part
   { id: "migrate",    name: "Migrate",           type: "module", line: "migrate",   x: 460, y: 250, label: "right",
-    access: "Log in. Your account needs the Migrate right.",   // permission Migrate; Migrate/index.php:20-24
+    access: "Log in. Any logged-in user can use Migrate.",
+    // permission Migrate checked but not used (Migrate/index.php:23-27: $allowed, role never read);
+    // php/queryClinicalPACS.php:12, moveFromClinicalPACS.php:12: login only; valuesFromCouplingList.php, testQueue.php: no check
     redcap: "Migrate <-> CDMS: coupling list searched" },     // steps: vehicles.js MIGRATE
   { id: "noassign",   name: "NoAssign",          type: "module", line: "noassign",  x: 440, y: 390, label: "above",
     access: "Log in. Your account needs the Export right.", lock: [56, -22],   // lock right of the name; permission Export; NoAssign/index.php:18-22
