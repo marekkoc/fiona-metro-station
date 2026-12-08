@@ -10,6 +10,7 @@
 // Updated: 2026-12-08 - NoAssign: own steps (choose a study, Export, download the ZIP)
 // Updated: 2026-12-08 - Attach: own steps (PDF/JPG after login; no permission check when the page opens)
 // Updated: 2026-12-08 - Attach: DICOM and WSI cases without login (a dashed bypass from You to Open Attach)
+// Updated: 2026-12-08 - Duplicate: own steps (source and target project, duplicate); every padlock has its own scene
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
@@ -23,6 +24,9 @@
 //   Attach right for this project, else "Failed authentication, no permission to Attach" (audit FAILED);
 //   upload.php (no login): DICOM ZIP :128-165 unpacked, dcmodify project/participant/event, s2m.sh to Fiona (Assign);
 //   WSI (svs, ndpi) :187-260 saved with a .json, processed later (process_tiff.sh: wsi-anon, DICOM, Research PACS)
+//   Duplicate (checked 2026-12-08): index.php:22-26 permission Duplicate checked but not used; php/getProjects.php:7-37
+//   your projects (Export and project access), js/all.js:112-122 the same list for source and target;
+//   php/duplicateStudies.php:113-114 Export for the source project; :21-29 pulled, new UIDs and PatientID, storescu
 
 SIM_SCENES.access = {
   draw(layer, { view, module }) {
@@ -53,6 +57,12 @@ SIM_SCENES.access = {
         noCheckOnOpen: true,                                  // the page opens without a permission check
         bypass: true,                                         // DICOM and WSI: from You to Open Attach without login
         opens: "Attach opens ✓, with the Import PDF/JPG button",
+      },
+      duplicate: {
+        sub: "How you copy studies from one project to another",
+        X: { user: 90, login: 170, gA: 245, module: 325, gB: 405, source: 485, gC: 565, target: 645, copy: 725, gD: 800, done: 870 },
+        stations: [["source", "Source\nproject"], ["target", "Target\nproject"], ["copy", "Duplicate"], ["done", "Your\ncopy"]],
+        gears: ["gA", "gB", "gC", "gD"],
       },
     };
     const flowId = module && FLOWS[module.id] ? module.id : "exports";   // other padlocks: Exports as the example
@@ -96,7 +106,7 @@ SIM_SCENES.access = {
     st("login", "Log in", "step");
     st("module", "Open\n" + mod.name, "module");
     F.stations.forEach(([key, name]) => st(key, name, "step"));
-    ["gA", "gB", "gC"].forEach(gear);
+    (F.gears || ["gA", "gB", "gC"]).forEach(gear);
 
     // step numbers under the stations (the same numbers as in the messages); the current one orange, earlier ones grey
     const badgeLayer = el("g", {}, layer);
@@ -418,6 +428,47 @@ SIM_SCENES.access = {
             await moveTo("gC");
             await fiona("Fiona checks your Attach right for this project…", "gC");
             await attached();
+          }],
+        ];
+      })(),
+      duplicate: (() => {
+        const toProjects = async () => {                      // steps 1-3 and the list of your projects
+          await logIn();
+          await moduleOpens();
+          await moveTo("gB");
+          await fiona("Fiona loads the list of your projects…", "gB");
+        };
+        return [
+          ["▶ Log in and duplicate", 7, async () => {
+            await toProjects();
+            await moveTo("source");
+            await step("You choose the source project", "source");
+            await moveTo("gC");
+            await fiona("Fiona checks your access to this project…", "gC");
+            await fiona("Fiona loads its participants from Research PACS…", "gC");
+            await moveTo("target");
+            await step("You choose the target project and the new PatientID", "target");
+            await moveTo("copy");
+            await step("You click duplicate at a participant", "copy");
+            await moveTo("gD");
+            await fiona("Fiona checks your Export right for the source project…", "gD");
+            await fiona("Fiona copies the studies with new IDs to Research PACS…", "gD", 1500);
+            await moveTo("done");
+            await step("The copy is in the target project ✓", "done");
+          }],
+          wrongPassword,
+          ["▶ No access", 7, async () => {
+            await toProjects();
+            color("#e03131");
+            await moveTo("source");
+            await step("Your project is not on the list ✗", "source");
+            await step("Ask the project owner or the Fiona admin for access", "source");
+            color("#2f9e44");                                 // access given: the list again
+            await step("You get access to the project", "source");
+            await moveTo("gB");
+            await fiona("Fiona loads the list of your projects…", "gB");
+            await moveTo("source");
+            await step("Your project is on the list ✓ - choose it and duplicate", "source");
           }],
         ];
       })(),
