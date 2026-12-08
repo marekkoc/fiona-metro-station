@@ -3,6 +3,7 @@
 // Updated: 2026-12-08 - rebuilt for end users: four stations = your steps (Log in, Open <module>, Choose a project, Download);
 //          Fiona's automatic work at the gears (⚙) between them: unnumbered message lines, no Next;
 //          three cases (Log in and download, Wrong password, No access); no security log depot, no "before login" line
+// Updated: 2026-12-08 - every padlock opens the scene with Exports as the example
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
@@ -12,7 +13,8 @@ SIM_SCENES.access = {
   draw(layer, { view, module }) {
     const [vx, vy, vw, vh] = view;
     const P = (x, y) => [vx + x, vy + y];                    // scene units (0..vw, 0..vh) -> map units
-    const mod = module || byId.exports;                       // opened from the building: Exports as the example
+    const mod = byId.exports;                                 // always Exports as the example (the steps fit only Exports);
+                                                              // module (the padlock clicked) not used until each module has its own steps
     const LY = 285;                                           // the line
     // your steps (stations) and Fiona's work (gears) between them
     const X = { user: 90, login: 250, gA: 345, module: 440, gB: 535, project: 630, gC: 725, data: 820 };
