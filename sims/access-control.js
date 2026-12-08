@@ -5,30 +5,44 @@
 //          three cases (Log in and download, Wrong password, No access); no security log depot, no "before login" line
 // Updated: 2026-12-08 - every padlock opens the scene with Exports as the example
 // Updated: 2026-12-08 - Wrong password and No access go on to a good end (correct password; access given)
+// Updated: 2026-12-08 - own steps per module (FLOWS): Exports and Migrate; other padlocks still show Exports
 // Source (checked in code 2026-12-07):
 //   applications/User/login.php:6-26 - user name and password compared with passwords.json; wrong: saved in audit.log
 //   php/AC.php:613-679 check_logged, check_permission - login and permission checked by the module
 //   Exports/php/getProjects.php:13-35 - only your projects; php/downloadZipFile.php:30 - project access checked again
+//   Migrate (checked 2026-12-08): index.php:23-27 - permission Migrate checked but not used (any logged-in user);
+//   js/all.js:77-86 Search (coupling list in CDMS), :97-100 Valid? / Validate All (Clinical PACS), :137-140 Move
 
 SIM_SCENES.access = {
   draw(layer, { view, module }) {
     const [vx, vy, vw, vh] = view;
     const P = (x, y) => [vx + x, vy + y];                    // scene units (0..vw, 0..vh) -> map units
-    const mod = byId.exports;                                 // always Exports as the example (the steps fit only Exports);
-                                                              // module (the padlock clicked) not used until each module has its own steps
     const LY = 285;                                           // the line
-    // your steps (stations) and Fiona's work (gears) between them
-    const X = { user: 90, login: 250, gA: 345, module: 440, gB: 535, project: 630, gC: 725, data: 820 };
+    // each module with its own steps: subtitle, x of your steps (stations) and Fiona's work (gears) between them
+    const FLOWS = {
+      exports: {
+        sub: "How you get to your data - example: Exports",
+        X: { user: 90, login: 250, gA: 345, module: 440, gB: 535, project: 630, gC: 725, data: 820 },
+        stations: [["project", "Choose\na project"], ["data", "Download"]],
+      },
+      migrate: {
+        sub: "How you bring your studies from Clinical PACS to Research PACS",
+        X: { user: 90, login: 210, gA: 300, module: 390, search: 490, gB: 580, validate: 670, gC: 755, move: 840 },
+        stations: [["search", "Search the\ncoupling list"], ["validate", "Validate\nAll"], ["move", "Move\nAll"]],
+      },
+    };
+    const flowId = module && FLOWS[module.id] ? module.id : "exports";   // other padlocks: Exports as the example
+    const F = FLOWS[flowId], mod = byId[flowId], X = F.X;
 
     // frame and title
     el("rect", { x: vx + 20, y: vy + 20, width: vw - 40, height: vh - 40, rx: 16, class: "sim-backdrop" }, layer);
     el("text", { x: vx + vw / 2, y: vy + 62, "text-anchor": "middle", class: "sim-title" }, layer).textContent = "Access control";
     el("text", { x: vx + vw / 2, y: vy + 96, "text-anchor": "middle", class: "sim-text" }, layer)
-      .textContent = `How you get to your data - example: ${mod.name}`;
+      .textContent = F.sub;
     el("text", { x: vx + vw / 2, y: vy + 124, "text-anchor": "middle", class: "sim-small" }, layer)
       .textContent = "Choose a case. Numbered steps are yours: click Next ▶. At ⚙ Fiona works by itself.";
 
-    el("path", { d: `M${P(X.user, LY)} H${vx + X.data}`, class: "sim-line" }, layer);
+    el("path", { d: `M${P(X.user, LY)} H${vx + Math.max(...Object.values(X))}`, class: "sim-line" }, layer);   // to the last station
 
     // stations (your steps) and gears (Fiona)
     const stations = {};
@@ -50,8 +64,7 @@ SIM_SCENES.access = {
     st("user", "You", "external");
     st("login", "Log in", "step");
     st("module", "Open\n" + mod.name, "module");
-    st("project", "Choose\na project", "step");
-    st("data", "Download", "step");
+    F.stations.forEach(([key, name]) => st(key, name, "step"));
     ["gA", "gB", "gC"].forEach(gear);
 
     // step numbers under the stations (the same numbers as in the messages); the current one orange, earlier ones grey
@@ -211,53 +224,77 @@ SIM_SCENES.access = {
       await moveTo("gA");
       await fiona("Fiona checks your user name and password…", "gA");
     };
-    const openModule = async () => {
-      await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
+    const moduleOpens = async () => {
+      if (flowId !== "migrate")                               // Migrate: the permission is checked but not used
+        await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
       await moveTo("module");
       await step(`${mod.name} opens ✓`, "module");
+    };
+    const wrongPassword = ["▶ Wrong password", 5, async () => {
+      await logIn();
+      color("#e03131");
+      await fiona("Fiona saves the failed login in the security log", "gA", 900);
+      await moveTo("login");
+      await step("Wrong user name or password ✗ - try again", "login");
+      color("#2f9e44");                                       // the second try: correct password
+      await step("You enter the correct password", "login");
+      await moveTo("gA");
+      await fiona("Fiona checks your user name and password…", "gA");
+      await moduleOpens();
+    }];
+    const loadProjects = async () => {
       await moveTo("gB");
       await fiona("Fiona loads the list of your projects…", "gB");
     };
-    const CASES = [
-      ["▶ Log in and download", 5, async () => {
-        await logIn();
-        await openModule();
-        await moveTo("project");
-        await step("You choose your project from the list", "project");
-        await moveTo("gC");
-        await fiona("Fiona checks your access to this project…", "gC");
-        await moveTo("data");
-        await step("You download the data ✓", "data");
-      }],
-      ["▶ Wrong password", 5, async () => {
-        await logIn();
-        color("#e03131");
-        await fiona("Fiona saves the failed login in the security log", "gA", 900);
-        await moveTo("login");
-        await step("Wrong user name or password ✗ - try again", "login");
-        color("#2f9e44");                                     // the second try: correct password
-        await step("You enter the correct password", "login");
-        await moveTo("gA");
-        await fiona("Fiona checks your user name and password…", "gA");
-        await fiona(`Fiona checks your permissions for ${mod.name}…`, "gA");
-        await moveTo("module");
-        await step(`${mod.name} opens ✓`, "module");
-      }],
-      ["▶ No access", 7, async () => {
-        await logIn();
-        await openModule();
-        color("#e03131");
-        await moveTo("project");
-        await step("Your project is not on the list ✗", "project");
-        await step("Ask the project owner or the Fiona admin for access", "project");
-        color("#2f9e44");                                     // access given: the list again
-        await step("You get access to the project", "project");
-        await moveTo("gB");
-        await fiona("Fiona loads the list of your projects…", "gB");
-        await moveTo("project");
-        await step("Your project is on the list ✓ - choose it and download", "project");
-      }],
-    ];
-    CASES.forEach(([label, n, fn], i) => caseBtns.push(button(vw / 2 + (i - 1) * 190, 165, 180, label, () => run(n, fn), "small", 26)));
+    const CASES = {
+      exports: [
+        ["▶ Log in and download", 5, async () => {
+          await logIn();
+          await moduleOpens();
+          await loadProjects();
+          await moveTo("project");
+          await step("You choose your project from the list", "project");
+          await moveTo("gC");
+          await fiona("Fiona checks your access to this project…", "gC");
+          await moveTo("data");
+          await step("You download the data ✓", "data");
+        }],
+        wrongPassword,
+        ["▶ No access", 7, async () => {
+          await logIn();
+          await moduleOpens();
+          await loadProjects();
+          color("#e03131");
+          await moveTo("project");
+          await step("Your project is not on the list ✗", "project");
+          await step("Ask the project owner or the Fiona admin for access", "project");
+          color("#2f9e44");                                   // access given: the list again
+          await step("You get access to the project", "project");
+          await loadProjects();
+          await moveTo("project");
+          await step("Your project is on the list ✓ - choose it and download", "project");
+        }],
+      ],
+      migrate: [                                              // no "No access": any logged-in user can use Migrate
+        ["▶ Log in and migrate", 6, async () => {
+          await logIn();
+          await moduleOpens();
+          await moveTo("search");
+          await step("You search the coupling list for your project", "search");
+          await moveTo("gB");
+          await fiona("Fiona searches the coupling list in CDMS…", "gB");
+          await moveTo("validate");
+          await step("You click Validate All", "validate");
+          await moveTo("gC");
+          await fiona("Fiona looks for the AccessionNumbers in Clinical PACS…", "gC");
+          await moveTo("move");
+          await step("You click Move All ✓", "move");
+          await fiona("Fiona moves the studies from Clinical PACS to Research PACS…", "move", 1800);
+        }],
+        wrongPassword,
+      ],
+    }[flowId];
+    CASES.forEach(([label, n, fn], i) => caseBtns.push(
+      button(vw / 2 + (i - (CASES.length - 1) / 2) * 190, 165, 180, label, () => run(n, fn), "small", 26)));
   },
 };
