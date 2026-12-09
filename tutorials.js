@@ -10,12 +10,15 @@
 // Updated: 2026-12-09 - menu "Simulation": one button per simulation (Access control)
 // Updated: 2026-12-09 - simulation Add a new user (sims/add-user.js), badge at User (admin)
 // Updated: 2026-12-09 - simulation Create a new project (sims/new-project.js), badge at Apply for research project
+// Updated: 2026-12-09 - simulation Apply for new research project (sims/add-user.js, scene newproject): menu only (at, badge null)
 
-// station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16])
+// station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16]), null = menu only;
+// at: station to zoom in on when the id is not a station
 const SIMULATIONS = {
   access: { title: "Access control", file: "sims/access-control.js", badge: [75, -20] },
   user:   { title: "Add a new user", file: "sims/add-user.js", badge: [75, -20] },
   apply:  { title: "Create a new project", file: "sims/new-project.js", badge: [118, -20] },
+  newproject: { title: "Apply for new research project", file: "sims/add-user.js", at: "apply", badge: null },
 };
 
 // Filled by the sims/*.js files:
@@ -59,7 +62,7 @@ function loadScene(id) {
 }
 
 async function openSimulation(id, module) {
-  const scene = await loadScene(id), s = byId[id], view = scene.view || viewAround(s);
+  const scene = await loadScene(id), s = byId[SIMULATIONS[id].at || id], view = scene.view || viewAround(s);
   simOpen = id;
   svg.appendChild(simLayer);                                 // on top of everything added later (vehicles.js layers)
   simLayer.replaceChildren();
@@ -81,7 +84,8 @@ function closeSimulation() {
 
 // zoom badges: yellow circle with a plus, at the stations that have a simulation
 for (const id in SIMULATIONS) {
-  const s = byId[id], [dx, dy] = SIMULATIONS[id].badge || [16, -16];
+  if (SIMULATIONS[id].badge === null) continue;             // menu only
+  const s = byId[SIMULATIONS[id].at || id], [dx, dy] = SIMULATIONS[id].badge || [16, -16];
   const g = el("g", { class: "sim-badge", transform: `translate(${s.x + dx} ${s.y + dy})` }, stationsLayer);
   el("title", {}, g).textContent = "Zoom in: " + SIMULATIONS[id].title;
   el("circle", { r: 11 }, g);

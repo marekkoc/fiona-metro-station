@@ -3,6 +3,8 @@
 // Built like sims/access-control.js: stations on one line = steps of you (green token) and of the admin (orange token);
 // Fiona's automatic work at the gears (⚙); at the end the padlocks of the modules open by the permissions of your role.
 // Updated: 2026-12-09 - Apply station named as on the map: "Apply for research project", the case in a small third line
+// Updated: 2026-12-09 - two scenes from one drawing: user (access to an existing project), newproject (Apply for new
+//          research project, PI); the same steps as the two former cases
 // Two cases: access to an existing project (Apply/access_exists.php) and a new research project (Apply/index.php, PI)
 // Source (checked in code 2026-12-09, package_web_fiona-20260518):
 //   Apply/index.php - new project request (PI): end-user contract, project acronym, REK, PI, data manager, users;
@@ -16,8 +18,9 @@
 //   User/setPassword.php:7-30 - password set with the uuid link (changePassword, removeUUID)
 //   php/AC.php:613-679 check_logged, check_permission - the modules check your login and permissions
 
-SIM_SCENES.user = {
-  draw(layer, { view }) {
+// only: "access" (scene user) or "new" (scene newproject); one case per scene
+function drawAddUser(layer, { view }, only) {
+  {
     const [vx, vy, vw, vh] = view;
     const P = (x, y) => [vx + x, vy + y];                    // scene units (0..vw, 0..vh) -> map units
     const LY = 255;                                           // the line (two-line names under the Start button)
@@ -29,11 +32,13 @@ SIM_SCENES.user = {
 
     // frame and title
     el("rect", { x: vx + 20, y: vy + 20, width: vw - 40, height: vh - 40, rx: 16, class: "sim-backdrop" }, layer);
-    el("text", { x: vx + vw / 2, y: vy + 62, "text-anchor": "middle", class: "sim-title" }, layer).textContent = "Add a new user";
+    el("text", { x: vx + vw / 2, y: vy + 62, "text-anchor": "middle", class: "sim-title" }, layer)
+      .textContent = only === "new" ? "Apply for new research project" : "Add a new user";
     el("text", { x: vx + vw / 2, y: vy + 96, "text-anchor": "middle", class: "sim-text" }, layer)
-      .textContent = "How you get an account on Fiona and access to the modules";
+      .textContent = only === "new" ? "How you (PI) apply for a new project and get your account"
+                                    : "How you get an account on Fiona and access to the modules";
     el("text", { x: vx + vw / 2, y: vy + 124, "text-anchor": "middle", class: "sim-small" }, layer)
-      .textContent = "Choose a case, then Next ▶. Green: your steps, orange: the admin's steps. At ⚙ Fiona works by itself.";
+      .textContent = "Click the button, then Next ▶. Green: your steps, orange: the admin's steps. At ⚙ Fiona works by itself.";
 
     el("path", { d: `M${P(X.user, LY)} H${vx + X.gC}`, class: "sim-line" }, layer);
     // from the last gear down to the row of the modules
@@ -238,7 +243,7 @@ SIM_SCENES.user = {
       current(null);
       token.style.display = "none";
       counter.textContent = "Done";
-      doneHint.textContent = "choose another case";
+      doneHint.textContent = "click the button to see it again";
       caseBtns.forEach(b => b.classList.remove("sim-disabled"));
       busy = false;
     };
@@ -261,8 +266,8 @@ SIM_SCENES.user = {
       await step("Export right: Exports, NoAssign open. Red: no access - ask admin", "gC");
     };
     const CASES = [
-      ["▶ Access to an existing project", "access to a project", async () => {     // Apply/access_exists.php
-        await step("You open Apply - no login needed", "user");
+      ["access", "▶ Access to an existing project", "access to a project", async () => {     // Apply/access_exists.php
+        await step("You open Apply for research project - no login needed", "user");
         await moveTo("apply");
         await step("You fill in the form (name, email, project, PI) and send it", "apply");
         await moveTo("gA");
@@ -272,8 +277,8 @@ SIM_SCENES.user = {
         await step("The admin creates your account (user name, email, full name)", "create");
         await account();
       }],
-      ["▶ Apply for new research project", "new project", async () => {           // Apply/index.php (PI)
-        await step("You (PI) open Apply - no login needed", "user");
+      ["new", "▶ Apply for new research project", "new project", async () => {           // Apply/index.php (PI)
+        await step("You (PI) open Apply for research project - no login", "user");
         await moveTo("apply");
         await step("You accept the contract; enter project, REK, data manager, users", "apply");
         await moveTo("gA");
@@ -284,8 +289,10 @@ SIM_SCENES.user = {
         await account();
       }],
     ];
-    CASES.forEach(([label, apply, fn], i) => caseBtns.push(
-      button(vw / 2 + (i - 0.5) * 310, 158, 290, label, () => { if (!busy) setApply(apply); run(7, fn); }, "small", 26)));
-    setApply("your request");
-  },
-};
+    const [, label, apply, fn] = CASES.find(c => c[0] === only);
+    caseBtns.push(button(vw / 2, 158, 290, label, () => run(7, fn), "small", 26));
+    setApply(apply);
+  }
+}
+SIM_SCENES.user = { draw: (layer, opts) => drawAddUser(layer, opts, "access") };
+SIM_SCENES.newproject = { draw: (layer, opts) => drawAddUser(layer, opts, "new") };
