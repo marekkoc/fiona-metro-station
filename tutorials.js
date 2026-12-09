@@ -11,6 +11,7 @@
 // Updated: 2026-12-09 - simulation Add a new user (sims/add-user.js), badge at User (admin)
 // Updated: 2026-12-09 - simulation Create a new project (sims/new-project.js), badge at Apply for research project
 // Updated: 2026-12-09 - simulation Apply for new research project (sims/add-user.js, scene newproject): menu only (at, badge null)
+// Updated: 2026-12-09 - simulation Archive a project (sims/archive-project.js): menu only
 
 // station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16]), null = menu only;
 // at: station to zoom in on when the id is not a station
@@ -19,6 +20,7 @@ const SIMULATIONS = {
   user:   { title: "Add a new user", file: "sims/add-user.js", badge: [75, -20] },
   apply:  { title: "Create a new project", file: "sims/new-project.js", badge: [118, -20] },
   newproject: { title: "Apply for new research project", file: "sims/add-user.js", at: "apply", badge: null },
+  archive: { title: "Archive a project", file: "sims/archive-project.js", at: "apply", badge: null },
 };
 
 // Filled by the sims/*.js files:
