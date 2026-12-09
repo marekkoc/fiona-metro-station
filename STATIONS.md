@@ -74,6 +74,8 @@ Duplicate (`Duplicate`, actions `Export`), Attach (PDF/JPG only, `Attach`). Assi
   - Access control (`sims/access-control.js`): log in and use a module; one scene per padlock.
   - Add a new user (`sims/add-user.js`): access to an existing project or Apply for new research project;
     admin creates the account and gives a role (example: Export); after login green = access (Exports, NoAssign), red = no access.
+  - Create a new project (`sims/new-project.js`): PI applies; admin sets up CDMS project and register, routing,
+    Fiona server files (tokens.json, imagingProjects.json), permissions Project<name>; Research PACS: no change.
 
 ## Open questions
 
