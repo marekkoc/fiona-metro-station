@@ -59,6 +59,7 @@
 // Updated: 2026-12-09 - TASKS: tasks on the main map (active stations and lines, the rest greyed out); first: Add new data to a project
 // Updated: 2026-12-09 - TASKS: Add a new user (admin): Access control and the modules with a padlock
 // Updated: 2026-12-09 - admin corner bottom right: Access control moved there, new buildings User (admin) and Apply
+// Updated: 2026-12-09 - TASKS: Add a new user removed (now a simulation: sims/add-user.js)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -243,19 +244,13 @@ const ARROW_AT = {
 };
 
 // Tasks on the main map (menu "Task", map.js 4c): only the stations and lines that take part stay in colour,
-// the rest is greyed out. stations: station ids; lines: line id -> true (all segments) or a list of segment indexes;
-// vehicles: false = no data flow, all start buttons greyed out (vehicles.js taskHas)
+// the rest is greyed out. stations: station ids; lines: line id -> true (all segments) or a list of segment indexes
 const TASKS = [
   { id: "adddata", name: "Add new data to a project",
     stations: ["skyra", "force", "quadra", "scanners", "cpacs", "yourfiles", "dicom", "wsi", "pdfjpg",
                "migrate", "quarantine", "assign", "attach", "anonym", "anonym_migrate", "anonym_attach", "redcap", "rpacs"],
     lines: { import: true, migrate: true, attach: true,
              redcap: [0, 1, 2, 5, 6] } },   // CDMS: bus, Assign, Anonymization, Attach, Migrate
-  // admin: User/admin.php -> getUser.php -> AC.php addUser() (passwords.json, email "Set new password"), addRoleToUser();
-  // user: Apply (request), User/setPassword.php, then logs in; the permissions open the modules with a padlock
-  { id: "adduser", name: "Add a new user (admin)",
-    stations: ["apply", "user", "access", "migrate", "noassign", "attach", "duplicate", "exports"],
-    lines: {}, vehicles: false },   // no data flow: all start buttons greyed out
 ];
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line

@@ -8,10 +8,12 @@
 // Loaded after map.js and vehicles.js (uses svg, el, byId, stationsLayer, stationLegend; the sim layer must be on top).
 // Updated: 2026-12-07 - legend: zoom badge
 // Updated: 2026-12-09 - menu "Simulation": one button per simulation (Access control)
+// Updated: 2026-12-09 - simulation Add a new user (sims/add-user.js), badge at User (admin)
 
 // station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16])
 const SIMULATIONS = {
   access: { title: "Access control", file: "sims/access-control.js", badge: [75, -20] },
+  user:   { title: "Add a new user", file: "sims/add-user.js", badge: [75, -20] },
 };
 
 // Filled by the sims/*.js files:
