@@ -13,6 +13,7 @@
 // Updated: 2026-12-07 - Access control: building (type building), padlocks at stations with field access, "Access" row
 // Updated: 2026-12-08 - "Access" row: the station's access text as it is (text for end users)
 // Updated: 2026-12-09 - lines and arrows: data-line, data-seg; menu "Task" (TASKS): the rest of the map greyed out
+// Updated: 2026-12-09 - Task: buttons in vehicles.js too (applyTaskToVehicles)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -291,6 +292,7 @@ function showTask(id) {
   for (const line of LINES)                                 // legend: a line not used in the task greyed out too
     legend.querySelector(".legend-" + line.id).classList.toggle("task-off", !!t && !t.lines[line.id]);
   taskBox.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.task === id));
+  applyTaskToVehicles();                                    // vehicles.js: buttons of the stations outside the task
 }
 for (const t of TASKS) {
   const b = document.createElement("button");

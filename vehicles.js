@@ -72,6 +72,7 @@
 // Updated: 2026-12-01 - request token slower (TOKEN_SPEED 80)
 // Updated: 2026-12-04 - legend: "CDMS message" (CDMS = REDCap or Clara)
 // Updated: 2026-12-04 - board messages: "<-> CDMS:" instead of "<-> REDCap:"
+// Updated: 2026-12-09 - Task (map.js 4c): buttons of stations outside the task greyed out, not clickable, not used by Animation
 // Uses el(), point(), pathD(), byId and svg from map.js, so it must be loaded after map.js.
 
 const SPEED = 120;                                   // pixels per second
@@ -591,6 +592,7 @@ function updateQueue(station) {
       q.alt.querySelector("rect").style.stroke = strongColor(q.list[0].color);
       q.alt.classList.add("pulse", "needs-action");
       buttonRays(q.alt, q.list[0].color);                       // rays like "Request": user action needed
+      q.alt.classList.toggle("task-off", !taskHas("noassign"));   // Task: NoAssign not in the task
     }
     q.button = actionButton(sx + (q.stop.dx ?? 0), sy + (q.stop.dy ?? -62), q.stop.label, () => {
       removeButtons();
@@ -609,7 +611,7 @@ function updateQueue(station) {
     q.button.querySelector("rect").style.stroke = strongColor(q.list[0].color);   // border = colour family of the vehicle it releases
     q.button.classList.add("pulse", "needs-action");                  // thick, pulsing border: user action needed
     buttonRays(q.button, q.list[0].color);                            // rays like "Request"
-    autoPress(q.alt && Math.random() < AUTO_NOASSIGN ? q.alt : q.button,   // Animation: Assign about 80 %, NoAssign about 20 %
+    autoPress(altUsable(q) && Math.random() < AUTO_NOASSIGN ? q.alt : q.button,   // Animation: Assign about 80 %, NoAssign about 20 %
               station === PARKING.station ? autoQuarantineDelay() : AUTO_PRESS);   // Quarantine: slower, the parking fills up
   }
 }
@@ -1173,6 +1175,7 @@ function autoPressRandom(menu) {                              // a random button
 
 // Sources allowed now: brake before the parking, Migrate and Exports only when their previous run is over
 function autoAllowed(src) {
+  if (!taskHas(src.station)) return false;                    // Task: only the sources that take part
   if (AUTO_TO_QUARANTINE.includes(src.station) && PARK.waiting.length >= 3) return false;
   if (src.coupling && (couplingBusy || couplingLoaded)) return false;
   if (src.exportMenu && formatMenu) return false;
@@ -1214,7 +1217,7 @@ autoBox.addEventListener("change", () => {
   // buttons already waiting for the user are pressed too
   for (const st in queues) {
     const q = queues[st];
-    if (q.button) autoPress(q.alt && Math.random() < AUTO_NOASSIGN ? q.alt : q.button,
+    if (q.button) autoPress(altUsable(q) && Math.random() < AUTO_NOASSIGN ? q.alt : q.button,
                             st === PARKING.station ? autoQuarantineDelay() : AUTO_PRESS);
   }
   if (couplingButton) autoPress(couplingButton);
@@ -1259,3 +1262,16 @@ document.getElementById("reset").addEventListener("click", () => {
   closeFormatMenu();
   stopAnimation();                                           // Animation off
 });
+
+// Task (map.js 4c, stations.js TASKS): buttons of stations outside the task greyed out and not clickable (class task-off);
+// Animation does not use them (autoAllowed, altUsable). showTask() calls applyTaskToVehicles().
+function taskHas(station) {
+  const t = TASKS.find(t => t.id === taskOn);
+  return !t || t.stations.includes(station);
+}
+function altUsable(q) { return q.alt && !q.alt.classList.contains("task-off"); }   // Quarantine: NoAssign button
+function applyTaskToVehicles() {
+  SOURCES.forEach((src, i) => sendButtons[i].classList.toggle("task-off", !taskHas(src.station)));
+  for (const st in queues) if (queues[st].alt) queues[st].alt.classList.toggle("task-off", !taskHas("noassign"));
+  if (!taskHas("exports")) closeFormatMenu();                 // an open Exports menu (format, destination) closed
+}
