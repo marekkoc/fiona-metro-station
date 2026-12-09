@@ -1265,9 +1265,9 @@ document.getElementById("reset").addEventListener("click", () => {
 
 // Task (map.js 4c, stations.js TASKS): buttons of stations outside the task greyed out and not clickable (class task-off);
 // Animation does not use them (autoAllowed, altUsable). showTask() calls applyTaskToVehicles().
-function taskHas(station) {
+function taskHas(station) {                                  // vehicles: false = no data flow in the task, all buttons off
   const t = TASKS.find(t => t.id === taskOn);
-  return !t || t.stations.includes(station);
+  return !t || (t.vehicles !== false && t.stations.includes(station));
 }
 function altUsable(q) { return q.alt && !q.alt.classList.contains("task-off"); }   // Quarantine: NoAssign button
 function applyTaskToVehicles() {

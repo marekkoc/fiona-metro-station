@@ -14,6 +14,7 @@
 // Updated: 2026-12-08 - "Access" row: the station's access text as it is (text for end users)
 // Updated: 2026-12-09 - lines and arrows: data-line, data-seg; menu "Task" (TASKS): the rest of the map greyed out
 // Updated: 2026-12-09 - Task: buttons in vehicles.js too (applyTaskToVehicles)
+// Updated: 2026-12-09 - building: own icon (field icon; User, Apply)
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -206,7 +207,7 @@ for (const s of STATIONS) {
     // Building outside the lines (Access control): box, padlock and name inside
     const w = s.w || 150, h = s.h || 44;
     el("rect", { x: s.x - w / 2, y: s.y - h / 2, width: w, height: h, rx: 8 }, g);
-    el("text", { x: s.x, y: s.y + 6, "text-anchor": "middle" }, g).textContent = "🔒 " + s.name;
+    el("text", { x: s.x, y: s.y + 6, "text-anchor": "middle" }, g).textContent = (s.icon || "🔒") + " " + s.name;   // icon: User, Apply
     continue;
   }
   if (s.type === "external" || s.type === "open") {
@@ -288,6 +289,7 @@ function showTask(id) {
   const t = TASKS.find(t => t.id === id);
   const lineOn = (lid, si) => t && (t.lines[lid] === true || (t.lines[lid] || []).includes(+si));
   stationsLayer.querySelectorAll(".station").forEach(g => g.classList.toggle("task-off", !!t && !t.stations.includes(g.dataset.id)));
+  parkingLayer.classList.toggle("task-off", !!t && !t.stations.includes(PARKING.station));   // Quarantine: drawn as the lot (1c)
   svg.querySelectorAll("[data-line]").forEach(p => p.classList.toggle("task-off", !!t && !lineOn(p.dataset.line, p.dataset.seg)));
   for (const line of LINES)                                 // legend: a line not used in the task greyed out too
     legend.querySelector(".legend-" + line.id).classList.toggle("task-off", !!t && !t.lines[line.id]);

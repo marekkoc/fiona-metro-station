@@ -57,6 +57,8 @@
 // Updated: 2026-12-08 - field access: text for end users (permission names from the code in comments)
 // Updated: 2026-12-08 - Migrate access: "needs the Migrate right" (as given by the admin); code comment: checked but not used
 // Updated: 2026-12-09 - TASKS: tasks on the main map (active stations and lines, the rest greyed out); first: Add new data to a project
+// Updated: 2026-12-09 - TASKS: Add a new user (admin): Access control and the modules with a padlock
+// Updated: 2026-12-09 - admin corner bottom right: Access control moved there, new buildings User (admin) and Apply
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -98,7 +100,7 @@ const ANON_BAND = { gap: 10, width: 40, gaps: [
 // access: login required (AC.php check_logged) and the permission checked (check_permission); drawn as a padlock,
 //         text for end users shown in the "Access" row of the station panel,
 //         lock: [dx, dy] = padlock position from the station centre (default [-22, -18])
-// type building: not on a line (Access control), drawn as a box with a padlock and the name inside
+// type building: not on a line (Access control, User, Apply), drawn as a box with an icon (default padlock) and the name inside
 const STATIONS = [
   // outside, left (sources): Clinical PACS top left, under it CD Robot (fed by NoAssign sendTo.php)
   { id: "cpacs",      name: "Clinical PACS",     type: "external", big: true, x: 83, y: 80, w: 170, h: 70, up: 30, font: 18,
@@ -168,7 +170,10 @@ const STATIONS = [
   { id: "email",      name: "Email link",        type: "external", x: 1580, y: 630, label: "right" },
   { id: "download",   name: "Download",          type: "external", x: 1580, y: 710, label: "right" },
   // Access control (AC.php): not on a line; padlocks (field access) at the modules that need a login
-  { id: "access",     name: "Access control",    type: "building", x: 1600, y: 280, w: 150, h: 40 },
+  // bottom right: admin corner (not on a line): Access control, User (admin.php), Apply (request for an account)
+  { id: "access",     name: "Access control",    type: "building", x: 1600, y: 850, w: 150, h: 40 },
+  { id: "user",       name: "User (admin)",      type: "building", x: 1520, y: 930, w: 150, h: 40, icon: "👤" },   // User/admin.php: role admin
+  { id: "apply",      name: "Apply",             type: "building", x: 1690, y: 930, w: 120, h: 40, icon: "📝" },   // Apply/access_exists.php: no login
 ];
 
 // Each line has one or more segments. A point is a station id, [x, y] (a bend) or { at: station, xy: [x, y] }
@@ -238,13 +243,19 @@ const ARROW_AT = {
 };
 
 // Tasks on the main map (menu "Task", map.js 4c): only the stations and lines that take part stay in colour,
-// the rest is greyed out. stations: station ids; lines: line id -> true (all segments) or a list of segment indexes
+// the rest is greyed out. stations: station ids; lines: line id -> true (all segments) or a list of segment indexes;
+// vehicles: false = no data flow, all start buttons greyed out (vehicles.js taskHas)
 const TASKS = [
   { id: "adddata", name: "Add new data to a project",
     stations: ["skyra", "force", "quadra", "scanners", "cpacs", "yourfiles", "dicom", "wsi", "pdfjpg",
                "migrate", "quarantine", "assign", "attach", "anonym", "anonym_migrate", "anonym_attach", "redcap", "rpacs"],
     lines: { import: true, migrate: true, attach: true,
              redcap: [0, 1, 2, 5, 6] } },   // CDMS: bus, Assign, Anonymization, Attach, Migrate
+  // admin: User/admin.php -> getUser.php -> AC.php addUser() (passwords.json, email "Set new password"), addRoleToUser();
+  // user: Apply (request), User/setPassword.php, then logs in; the permissions open the modules with a padlock
+  { id: "adduser", name: "Add a new user (admin)",
+    stations: ["apply", "user", "access", "migrate", "noassign", "attach", "duplicate", "exports"],
+    lines: {}, vehicles: false },   // no data flow: all start buttons greyed out
 ];
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line
@@ -347,4 +358,12 @@ const STATION_DESC = {
                 in:   "User name and password (login page)",
                 out:  "The module opens, or the login page, or a 'no access' message",
                 action: "Log in. Without access, ask the project owner or the Fiona admin." },
+  user:       { role: "Admin page of Fiona (User/admin.php, role admin): creates user accounts, gives roles and permissions.",
+                in:   "Request for an account (Apply, email)",
+                out:  "New account in Access control; email to the new user with a one-time link to set the password",
+                action: "Admin: Create user, then add a role to the user" },
+  apply:      { role: "Request for an account and access to a project (Apply, no login). Fiona saves nothing: emails go to the PI, to you and to the admin.",
+                in:   "Your name, email, project, PI",
+                out:  "Emails: User access request",
+                action: "Fill in the form and send it" },
 };
