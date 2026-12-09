@@ -1,7 +1,7 @@
 # Fiona Metro-Style Simulation - STATIONS
 
 Created: 2026-11-27
-Updated: 2026-12-07
+Updated: 2026-12-09
 Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 
 Draft. Items marked `?` need checking. Station descriptions shown on click: `STATION_DESC` in `stations.js`.
@@ -9,6 +9,7 @@ Draft. Items marked `?` need checking. Station descriptions shown on click: `STA
 ## Layout (2026-12-02)
 
 Left to right: sources on the left (Clinical PACS top left), Fiona in the middle, Research PACS top right and the Exports targets on the right. CDMS (Clinical Data Management System: REDCap or Clara) at the bottom edge of Fiona.
+Admin corner bottom right, outside the lines (2026-12-09): Access control, User (admin), Apply for research project in a column.
 
 **Anonymization band** around Fiona (`ANON_BAND`): all data leave Fiona through it, all anonymization circles are in it.
 Gaps only for incoming data that are not anonymized: Scanners, Your files, Clinical PACS -> Quarantine.
@@ -41,7 +42,9 @@ Already anonymized data (Research PACS -> Exports, Duplicate) and the Migrate re
 | Secure platforms            | external, target | right          | TSD (UiO), SAFE (UiB), HUNT Cloud (NTNU); user chooses one              |
 | Email link                  | target           | right          | encrypted 7z to download; link and password in two emails (hospital only) |
 | Download                    | target           | right          | ZIP to the user's computer (user clicks Download)                       |
-| Access control              | building, no line | bottom left   | AC.php: users, roles, permissions (passwords.json); separate simulation |
+| Access control              | building, no line | admin corner  | AC.php: users, roles, permissions (passwords.json); separate simulation |
+| User (admin)                | building, no line | admin corner  | User/admin.php (role admin): create users, add roles; simulation Add a new user |
+| Apply for research project  | building, no line | admin corner  | Apply/index.php (new project, PI), access_exists.php (access); emails only, no login |
 
 Anonymization circles (metadata: always; image: if needed) only in the band (checked in Fiona code 2026-12-02).
 
@@ -62,8 +65,18 @@ Duplicate (`Duplicate`, actions `Export`), Attach (PDF/JPG only, `Attach`). Assi
 6. **NoAssign line:** Quarantine -> NoAssign -> Anonymization (NoAssign, band) -> Clinical PACS
 7. **CDMS line:** CDMS <-> Assign, Anonymization, Attach, NoAssign, Exports, Migrate, Duplicate (CDMS API, request + answer)
 
+## Tasks and simulations (2026-12-09)
+
+- **Menu Task** (`TASKS` in `stations.js`, `map.js` 4c): stations and lines of the task in colour, the rest greyed out;
+  start buttons outside the task greyed out and not used by Animation. Tasks: Add new data to a project
+  (Scanners, Clinical PACS, Migrate, Your files -> Quarantine / Assign / Attach -> Anonymization -> Research PACS).
+- **Menu Simulation** (`SIMULATIONS` in `tutorials.js`, scenes in `sims/`), also the zoom badge at the station:
+  - Access control (`sims/access-control.js`): log in and use a module; one scene per padlock.
+  - Add a new user (`sims/add-user.js`): access to an existing project or Apply for new research project;
+    admin creates the account and gives a role (example: Export); after login green = access (Exports, NoAssign), red = no access.
+
 ## Open questions
 
 - SAFE, HUNT Cloud: not in the Exports code yet (only TSD, `uploadToTSD`); code update planned
-- Other modules in package: Apply, User, Trace - stations or not?
+- Other modules in package: Trace - station or not? (Apply, User: buildings in the admin corner)
 - CDMS at Anonymization (Migrate) (`transfer_date`), Attach WSI and `populateIncoming.py` (Quarantine): not shown yet
