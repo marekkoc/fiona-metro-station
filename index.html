@@ -14,6 +14,7 @@
      Updated: 2026-12-09 - menu "Task" (map.js 4c): the rest of the map greyed out (task-off)
      Updated: 2026-12-09 - Task: buttons outside the task not clickable
      Updated: 2026-12-09 - menu "Simulation" (tutorials.js): Access control also from the menu
+     Updated: 2026-12-09 - phone: menu folded under a ☰ Menu button, smaller title
      Open directly in the browser (file://), no server needed (Bootstrap CSS comes from the CDN). -->
 <html lang="en">
 <head>
@@ -196,6 +197,16 @@
     #sim-layer .sim-gear text.sim-small { font-size: 12px; fill: #1c7ed6; font-weight: 700; }
     .sim-msg-fiona { fill: #4dabf7; font-style: italic; }
     .sim-msg-fiona.sim-msg-new { fill: #a5d8ff; }
+    /* phone (narrow, or low in landscape): menu folded under ☰ Menu, smaller title */
+    #menu-toggle { display: none; }
+    @media (max-width: 767.98px), (max-height: 499.98px) {
+      h1 { font-size: 1.3rem; padding-left: 8px; }
+      #menu-toggle { display: block; position: absolute; top: 6px; right: 8px; z-index: 2; font-size: 12px; font-weight: 600;
+                     padding: 2px 8px; border: 1px solid #adb5bd; border-radius: 6px; background: rgba(255,255,255,.95); }
+      .toggles { display: none; top: 34px; right: 8px; z-index: 2; }
+      body.menu-open:not(.sim-open) .toggles { display: flex; }
+      .sim-open #menu-toggle { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -207,6 +218,7 @@
   <div class="col-xl-10" id="map-col">
   <div class="map-wrap">
     <svg id="map" viewBox="-60 0 1840 1080" role="img" aria-label="Fiona data flow map"></svg>
+    <button type="button" id="menu-toggle" aria-expanded="false">☰ Menu</button>
     <p class="toggles">
       <label><input type="checkbox" id="show-redcap" checked> Show CDMS</label>
       <label><input type="checkbox" id="show-info" checked> Show description</label>
@@ -260,5 +272,12 @@
   <script src="map.js"></script>
   <script src="vehicles.js"></script>
   <script src="tutorials.js"></script>
+  <script>
+    // phone: ☰ Menu opens and closes the menu; a Task or Simulation choice closes it
+    const menuToggle = document.getElementById("menu-toggle");
+    const setMenu = open => { document.body.classList.toggle("menu-open", open); menuToggle.setAttribute("aria-expanded", open); };
+    menuToggle.addEventListener("click", () => setMenu(!document.body.classList.contains("menu-open")));
+    document.querySelector(".toggles").addEventListener("click", e => { if (e.target.closest("#tasks button, #sims-menu button")) setMenu(false); });
+  </script>
 </body>
 </html>
