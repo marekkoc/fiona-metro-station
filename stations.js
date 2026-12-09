@@ -56,6 +56,7 @@
 // Updated: 2026-12-07 - STATION_DESC access: text for end users
 // Updated: 2026-12-08 - field access: text for end users (permission names from the code in comments)
 // Updated: 2026-12-08 - Migrate access: "needs the Migrate right" (as given by the admin); code comment: checked but not used
+// Updated: 2026-12-09 - TASKS: tasks on the main map (active stations and lines, the rest greyed out); first: Add new data to a project
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -235,6 +236,16 @@ const ARROW_AT = {
   "420,410>330,410": 0.2,    // Exports via NoAssign -> band: right of the REDCap trunk
   "460,250>460,92": 0.7,     // Migrate request: over the band
 };
+
+// Tasks on the main map (menu "Task", map.js 4c): only the stations and lines that take part stay in colour,
+// the rest is greyed out. stations: station ids; lines: line id -> true (all segments) or a list of segment indexes
+const TASKS = [
+  { id: "adddata", name: "Add new data to a project",
+    stations: ["skyra", "force", "quadra", "scanners", "cpacs", "yourfiles", "dicom", "wsi", "pdfjpg",
+               "migrate", "quarantine", "assign", "attach", "anonym", "anonym_migrate", "anonym_attach", "redcap", "rpacs"],
+    lines: { import: true, migrate: true, attach: true,
+             redcap: [0, 1, 2, 5, 6] } },   // CDMS: bus, Assign, Anonymization, Attach, Migrate
+];
 
 // Routes of REDCap messages (envelopes) from each module to REDCap, along the REDCap line
 const REDCAP_ROUTES = {

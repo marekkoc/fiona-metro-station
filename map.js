@@ -12,6 +12,7 @@
 // Updated: 2026-12-04 - station panel: "CDMS" row (CDMS = REDCap or Clara)
 // Updated: 2026-12-07 - Access control: building (type building), padlocks at stations with field access, "Access" row
 // Updated: 2026-12-08 - "Access" row: the station's access text as it is (text for end users)
+// Updated: 2026-12-09 - lines and arrows: data-line, data-seg; menu "Task" (TASKS): the rest of the map greyed out
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const svg = document.getElementById("map");
@@ -90,10 +91,10 @@ el("rect", { width: 3, height: 6, fill: "rgba(33, 37, 41, 0.45)" }, stripes);
 // 1. Lines (drawn first, so stations are on top)
 const linesLayer = el("g", {}, svg);
 for (const line of LINES) {
-  for (const seg of line.segments) {
+  for (const [si, seg] of line.segments.entries()) {
     const d = pathD(seg, line.sharp ? 0 : CORNER_RADIUS);    // sharp: bends without arcs (REDCap)
     el("path", {
-      d: d, class: "line-" + line.id, fill: "none", stroke: line.color, "stroke-width": 8,
+      d: d, class: "line-" + line.id, "data-line": line.id, "data-seg": si, fill: "none", stroke: line.color, "stroke-width": 8,
       "stroke-linejoin": "round", "stroke-linecap": "round",
       "stroke-dasharray": line.dashed ? "4 14" : "none",
     }, linesLayer);
@@ -105,11 +106,11 @@ for (const line of LINES) {
 const pieces = [];
 for (const line of LINES) {
   if (line.twoWay) continue;
-  for (const seg of line.segments) {
+  for (const [si, seg] of line.segments.entries()) {
     for (let i = 1; i < seg.length; i++) {
       const [x1, y1] = point(seg[i - 1]), [x2, y2] = point(seg[i]);
       const len = Math.hypot(x2 - x1, y2 - y1);
-      if (len > 0) pieces.push({ x1, y1, x2, y2, len, dx: (x2 - x1) / len, dy: (y2 - y1) / len });
+      if (len > 0) pieces.push({ x1, y1, x2, y2, len, dx: (x2 - x1) / len, dy: (y2 - y1) / len, line: line.id, seg: si });
     }
   }
 }
@@ -132,7 +133,8 @@ for (const p of pieces) {
   for (let k = 0; k < n; k++) {
     const t = Array.isArray(at) && at[k] !== undefined ? at[k] : n === 1 && typeof at === "number" ? at : (k + 0.5) / n;
     const x = p.x1 + (p.x2 - p.x1) * t, y = p.y1 + (p.y2 - p.y1) * t;
-    el("path", { d: "M -4 -6 L 3 0 L -4 6", transform: `translate(${x} ${y}) rotate(${angle})` }, arrowsLayer);
+    el("path", { d: "M -4 -6 L 3 0 L -4 6", transform: `translate(${x} ${y}) rotate(${angle})`,
+                 "data-line": p.line, "data-seg": p.seg }, arrowsLayer);
   }
 }
 
@@ -274,6 +276,29 @@ for (const [id, cls] of [["show-info", "hide-info"], ["show-legend", "hide-legen
   const apply = () => document.body.classList.toggle(cls, !box.checked);
   box.addEventListener("change", apply);
   apply();
+}
+
+// 4c. Task (stations.js TASKS): one button per task in the menu; a click shows the task (stations and lines
+// that take part in colour, the rest greyed out: class task-off), a second click shows the whole map again
+const taskBox = document.getElementById("tasks");
+let taskOn = null;
+function showTask(id) {
+  taskOn = id;
+  const t = TASKS.find(t => t.id === id);
+  const lineOn = (lid, si) => t && (t.lines[lid] === true || (t.lines[lid] || []).includes(+si));
+  stationsLayer.querySelectorAll(".station").forEach(g => g.classList.toggle("task-off", !!t && !t.stations.includes(g.dataset.id)));
+  svg.querySelectorAll("[data-line]").forEach(p => p.classList.toggle("task-off", !!t && !lineOn(p.dataset.line, p.dataset.seg)));
+  for (const line of LINES)                                 // legend: a line not used in the task greyed out too
+    legend.querySelector(".legend-" + line.id).classList.toggle("task-off", !!t && !t.lines[line.id]);
+  taskBox.querySelectorAll("button").forEach(b => b.classList.toggle("active", b.dataset.task === id));
+}
+for (const t of TASKS) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.task = t.id;
+  b.textContent = t.name;
+  b.addEventListener("click", () => showTask(taskOn === t.id ? null : t.id));
+  taskBox.appendChild(b);
 }
 
 // 5. Click on a station: its description (STATION_DESC in stations.js) in the panel under the map
