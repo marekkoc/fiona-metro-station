@@ -13,6 +13,7 @@
      Updated: 2026-12-08 - Access control scene: dashed bypass without login (Attach)
      Updated: 2026-12-09 - menu "Task" (map.js 4c): the rest of the map greyed out (task-off)
      Updated: 2026-12-09 - Task: buttons outside the task not clickable
+     Updated: 2026-12-09 - menu "Simulation" (tutorials.js): Access control also from the menu
      Open directly in the browser (file://), no server needed (Bootstrap CSS comes from the CDN). -->
 <html lang="en">
 <head>
@@ -145,8 +146,8 @@
     /* Task (map.js 4c): stations, lines, arrows and legend lines not used in the task greyed out */
     .task-off { filter: grayscale(1); opacity: 0.25; }
     .action.task-off { pointer-events: none; }   /* buttons of stations outside the task: not clickable */
-    #tasks { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
-    #tasks button { font-size: 11px; line-height: 1.2; padding: 1px 6px; border: 1px solid #adb5bd; border-radius: 4px; background: #f8f9fa; cursor: pointer; text-align: left; }
+    #tasks, #sims-menu { display: flex; flex-direction: column; align-items: stretch; gap: 2px; }
+    #tasks button, #sims-menu button { font-size: 11px; line-height: 1.2; padding: 1px 6px; border: 1px solid #adb5bd; border-radius: 4px; background: #f8f9fa; cursor: pointer; text-align: left; }
     #tasks button.active { background: #212529; border-color: #212529; color: #fff; }
     .shapes { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
     .shapes li { display: flex; align-items: center; gap: 6px; }
@@ -214,6 +215,7 @@
       <span class="speed-box menu-group"><label><input type="checkbox" id="auto"> Animation</label>
         <span class="speed-box">Vehicles <span id="auto-count" class="speed-value">10</span><span class="spin"><button type="button" id="auto-up" aria-label="more">▲</button><button type="button" id="auto-down" aria-label="fewer">▼</button></span></span></span>
       <span class="menu-group" id="tasks">Task</span>
+      <span class="menu-group" id="sims-menu">Simulation</span>
     </p>
     <p id="coords">x: –, y: –</p>
     <p id="sim-bar"><button type="button" id="sim-close" class="btn btn-sm btn-dark">✕ Fiona map</button><span id="sim-title"></span></p>

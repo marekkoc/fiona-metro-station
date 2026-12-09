@@ -7,6 +7,7 @@
 // Direct link: index.html#<station id>. Relative paths only: works from file:// and from applications/Tutorials/.
 // Loaded after map.js and vehicles.js (uses svg, el, byId, stationsLayer, stationLegend; the sim layer must be on top).
 // Updated: 2026-12-07 - legend: zoom badge
+// Updated: 2026-12-09 - menu "Simulation": one button per simulation (Access control)
 
 // station id -> title, file; badge: [dx, dy] = badge position from the station centre (default [16, -16])
 const SIMULATIONS = {
@@ -90,6 +91,15 @@ for (const id in SIMULATIONS) {
   li.innerHTML = `<svg viewBox="-13 -13 26 26"><g class="sim-badge"><circle r="11"/><path d="M -5 0 H 5 M 0 -5 V 5"/></g></svg>` +
                  "zoom in: detailed simulation of the station";
   stationLegend.appendChild(li);
+}
+
+// menu "Simulation": one button per simulation (the building may be covered by the menu)
+for (const id in SIMULATIONS) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = SIMULATIONS[id].title;
+  b.addEventListener("click", () => openSimulation(id));
+  document.getElementById("sims-menu").appendChild(b);
 }
 
 // padlocks: Access control for this module
