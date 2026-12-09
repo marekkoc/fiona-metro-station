@@ -60,6 +60,7 @@
 // Updated: 2026-12-09 - TASKS: Add a new user (admin): Access control and the modules with a padlock
 // Updated: 2026-12-09 - admin corner bottom right: Access control moved there, new buildings User (admin) and Apply
 // Updated: 2026-12-09 - TASKS: Add a new user removed (now a simulation: sims/add-user.js)
+// Updated: 2026-12-09 - Apply renamed "Apply for research project"; admin corner as a column (Access control, User, Apply)
 // Source: STATIONS.md
 // Kept as .js (not .json): browsers block loading .json from file://
 
@@ -173,8 +174,8 @@ const STATIONS = [
   // Access control (AC.php): not on a line; padlocks (field access) at the modules that need a login
   // bottom right: admin corner (not on a line): Access control, User (admin.php), Apply (request for an account)
   { id: "access",     name: "Access control",    type: "building", x: 1600, y: 850, w: 150, h: 40 },
-  { id: "user",       name: "User (admin)",      type: "building", x: 1520, y: 930, w: 150, h: 40, icon: "👤" },   // User/admin.php: role admin
-  { id: "apply",      name: "Apply",             type: "building", x: 1690, y: 930, w: 120, h: 40, icon: "📝" },   // Apply/access_exists.php: no login
+  { id: "user",       name: "User (admin)",      type: "building", x: 1600, y: 920, w: 150, h: 40, icon: "👤" },   // User/admin.php: role admin
+  { id: "apply",      name: "Apply for research project", type: "building", x: 1600, y: 990, w: 236, h: 40, icon: "📝" },   // Apply/index.php (new project), access_exists.php (access); no login
 ];
 
 // Each line has one or more segments. A point is a station id, [x, y] (a bend) or { at: station, xy: [x, y] }
