@@ -15,6 +15,7 @@
      Updated: 2026-12-09 - Task: buttons outside the task not clickable
      Updated: 2026-12-09 - menu "Simulation" (tutorials.js): Access control also from the menu
      Updated: 2026-12-09 - phone: menu folded under a ☰ Menu button, smaller title
+     Updated: 2026-12-09 - phone: the map 1200 px wide, swiped sideways in its frame (.map-scroll), hint under the map
      Open directly in the browser (file://), no server needed (Bootstrap CSS comes from the CDN). -->
 <html lang="en">
 <head>
@@ -199,6 +200,7 @@
     .sim-msg-fiona.sim-msg-new { fill: #a5d8ff; }
     /* phone (narrow, or low in landscape): menu folded under ☰ Menu, smaller title */
     #menu-toggle { display: none; }
+    #swipe-hint { display: none; }
     @media (max-width: 767.98px), (max-height: 499.98px) {
       h1 { font-size: 1.3rem; padding-left: 8px; }
       #menu-toggle { display: block; position: absolute; top: 6px; right: 8px; z-index: 2; font-size: 12px; font-weight: 600;
@@ -206,6 +208,12 @@
       .toggles { display: none; top: 34px; right: 8px; z-index: 2; }
       body.menu-open:not(.sim-open) .toggles { display: flex; }
       .sim-open #menu-toggle { display: none; }
+    }
+    /* phone upright: the map 1200 px wide (names readable), swiped sideways in its frame; menu and bars stay in the corners */
+    @media (max-width: 767.98px) {
+      .map-scroll { overflow-x: auto; border: 1px solid #dee2e6; border-radius: 8px; }
+      .map-scroll #map { width: 1200px; max-width: none; border: none; border-radius: 0; display: block; }
+      #swipe-hint { display: block; margin: 4px 0 0; text-align: center; font-size: 12px; color: #6c757d; }
     }
   </style>
 </head>
@@ -217,7 +225,7 @@
   <!-- left column: map, description, log board -->
   <div class="col-xl-10" id="map-col">
   <div class="map-wrap">
-    <svg id="map" viewBox="-60 0 1840 1080" role="img" aria-label="Fiona data flow map"></svg>
+    <div class="map-scroll"><svg id="map" viewBox="-60 0 1840 1080" role="img" aria-label="Fiona data flow map"></svg></div>
     <button type="button" id="menu-toggle" aria-expanded="false">☰ Menu</button>
     <p class="toggles">
       <label><input type="checkbox" id="show-redcap" checked> Show CDMS</label>
@@ -232,6 +240,7 @@
     <p id="coords">x: –, y: –</p>
     <p id="sim-bar"><button type="button" id="sim-close" class="btn btn-sm btn-dark">✕ Fiona map</button><span id="sim-title"></span></p>
   </div>
+  <p id="swipe-hint">← swipe to see the whole map →</p>
 
   <section id="info">
     <p class="hint">Click a station to see its description.</p>
