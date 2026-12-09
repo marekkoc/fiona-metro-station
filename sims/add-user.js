@@ -2,6 +2,7 @@
 // Created: 2026-12-09, Created with: Claude Opus 5.5 (claude-opus-5-5), effort: low
 // Built like sims/access-control.js: stations on one line = steps of you (green token) and of the admin (orange token);
 // Fiona's automatic work at the gears (⚙); at the end the padlocks of the modules open by the permissions of your role.
+// Updated: 2026-12-09 - Apply station named as on the map: "Apply for research project", the case in a small third line
 // Two cases: access to an existing project (Apply/access_exists.php) and a new research project (Apply/index.php, PI)
 // Source (checked in code 2026-12-09, package_web_fiona-20260518):
 //   Apply/index.php - new project request (PI): end-user contract, project acronym, REK, PI, data manager, users;
@@ -60,8 +61,9 @@ SIM_SCENES.user = {
       stations[key] = g;
     };
     st("user", "You", "external", YOU);
-    st("apply", "Apply:\n…", "step", YOU);   // second line set by the case (setApply)
-    const setApply = t => { stations.apply.querySelectorAll("text")[1].textContent = t; };
+    st("apply", "Apply for\nresearch project\n…", "step", YOU);   // as on the map; third line (small) set by the case (setApply)
+    stations.apply.querySelectorAll("text")[2].setAttribute("class", "sim-small");
+    const setApply = t => { stations.apply.querySelectorAll("text")[2].textContent = t; };
     st("create", "Create\nuser", "step", ADMIN);
     st("role", "Add\na role", "step", ADMIN);
     st("password", "Set\npassword", "step", YOU);
@@ -283,7 +285,7 @@ SIM_SCENES.user = {
       }],
     ];
     CASES.forEach(([label, apply, fn], i) => caseBtns.push(
-      button(vw / 2 + (i - 0.5) * 310, 165, 290, label, () => { if (!busy) setApply(apply); run(7, fn); }, "small", 26)));
+      button(vw / 2 + (i - 0.5) * 310, 158, 290, label, () => { if (!busy) setApply(apply); run(7, fn); }, "small", 26)));
     setApply("your request");
   },
 };
