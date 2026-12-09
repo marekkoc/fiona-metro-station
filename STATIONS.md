@@ -72,8 +72,10 @@ Duplicate (`Duplicate`, actions `Export`), Attach (PDF/JPG only, `Attach`). Assi
   (Scanners, Clinical PACS, Migrate, Your files -> Quarantine / Assign / Attach -> Anonymization -> Research PACS).
 - **Menu Simulation** (`SIMULATIONS` in `tutorials.js`, scenes in `sims/`), also the zoom badge at the station:
   - Access control (`sims/access-control.js`): log in and use a module; one scene per padlock.
-  - Add a new user (`sims/add-user.js`): access to an existing project or Apply for new research project;
-    admin creates the account and gives a role (example: Export); after login green = access (Exports, NoAssign), red = no access.
+  - Add a new user (`sims/add-user.js`, scene user): access to an existing project; admin creates the account
+    and gives a role (example: Export); after login green = access (Exports, NoAssign), red = no access.
+  - Apply for new research project (`sims/add-user.js`, scene newproject; menu only): PI applies, admin creates
+    the project and the account; then the same steps as Add a new user.
   - Create a new project (`sims/new-project.js`): PI applies; admin sets up CDMS project and register, routing,
     Fiona server files (tokens.json, imagingProjects.json), permissions Project<name>; Research PACS: no change.
 
